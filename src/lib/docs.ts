@@ -1,14 +1,13 @@
 import { Marked, Renderer } from "marked";
 
 const sources = import.meta.glob<string>(
-  ["/docs/**/*.md", "/README.md", "/API-Reference.MD", "/server/README.md"],
+  ["/docs/**/*.md", "/README.md", "/API-Reference.MD"],
   { query: "?raw", import: "default", eager: true },
 );
 
 function slug(path: string) {
   if (path === "/README.md") return "getting-started";
   if (path === "/API-Reference.MD") return "api-reference";
-  if (path === "/server/README.md") return "backend";
   return path
     .replace(/^\/docs\//, "")
     .replace(/\.md$/i, "")
@@ -24,7 +23,6 @@ export const documents = Object.entries(sources)
     group: path.includes("/decisions/")
       ? "Decisions"
       : path === "/API-Reference.MD" ||
-          path === "/server/README.md" ||
           path.endsWith("/api.md") ||
           path.endsWith("/architecture.md")
         ? "Engineering"

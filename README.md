@@ -1,67 +1,22 @@
-# ExposureWatch — Email Exposure Intelligence
+# ExposureWatch
 
-ExposureWatch is a full-stack SvelteKit 5 application that checks whether an email address appears in known public data breaches, computes an exposure score and risk level, and renders a detailed incident timeline alongside built-in project documentation.
-
-## Documentation
-
-- [Project Overview](docs/overview.md)
-- [Product Requirements](docs/product-requirements.md)
-- [Architecture](docs/architecture.md)
-- [API Contract](docs/api.md)
-- [Full API Reference](API-Reference.MD)
-- [Operations](docs/operations.md)
-- [Roadmap & Backlog](docs/roadmap.md)
-- [Architecture Decision Records](docs/decisions/README.md)
-
-The repository Markdown files are also served directly in the app at `/docs`.
+ExposureWatch is a full-stack SvelteKit application powered by the **XposedOrNot API**. It provides threat exposure scanning across three pages—**Single Email Scanner**, **Domain Look Up**, and **API Status**—plus a built-in Markdown documentation viewer at `/docs`.
 
 ## Features
 
-- **Email Breach Lookup:** Submits an email address to `/exposure/check`, which queries XposedOrNot server-side and returns normalized breach records.
-- **Risk Scoring & Advisory:** Computes an exposure index (`0–100`), assigns a risk level (`Low`, `Medium`, `High`, or `Critical`), and surfaces tailored remediation guidance.
-- **Incident Timeline:** Displays identified breaches sorted newest-first with breach dates (`breachDate`) and exposed data classes (`dataClasses`), highlighting sensitive classes such as passwords and tokens.
-- **Built-In Documentation Portal:** Renders repository Markdown documentation at `/docs` with instant search and an auto-generated table of contents.
-- **Adaptive Calm Contrast UI:** Automatically switches between light and dark palettes based on `prefers-color-scheme` and adapts responsively across desktop, tablet, and mobile viewports.
+- **Single Email Scanner (`/`)**: Email breach lookup with loading/error states, risk scorecard (`0–100` across `Low`, `Medium`, `High`, `Critical`), paste leaks, breach analytics (password strength and yearwise timeline), and detailed breach breakdown cards.
+- **Domain Look Up (`/domain`)**: Corporate domain auditing via `GET /v1/breaches?domain={domain}` to inspect public breach records, affected record counts, password risk, and exposed data classes.
+- **API Status (`/status`)**: Live connectivity check for the internal `/health` probe (with measured latency) and upstream XposedOrNot reachability.
+- **Documentation Portal (`/docs`)**: Renders repository Markdown files directly inside the app with search, table of contents, and responsive navigation.
+- **Server-Side Caching & Throttling**: In-memory `Map` caches (15-minute TTL for email/domain lookups, 1-hour TTL for global breach metadata) paired with server-side request throttling (minimum 1,050 ms spacing between outbound XposedOrNot requests).
 
 ## Tech Stack
 
 - **Framework:** SvelteKit 5 (`@sveltejs/kit`) with Svelte 5 runes (`$state`, `$props`, `$derived`)
-- **Language & Tooling:** TypeScript, Vite
-- **Server Runtime:** `@sveltejs/adapter-node` (Node.js 22)
+- **Language & Build:** TypeScript, Vite
+- **Runtime Adapters:** `@sveltejs/adapter-node` (Node.js 22) and `@sveltejs/adapter-vercel`
 - **Docs Rendering:** `marked`
-- **Upstream Breach Provider:** XposedOrNot API (`https://api.xposedornot.com`)
-
-## How It Works
-
-1. The user enters an email address in `EmailCheckForm.svelte` and submits it.
-2. `src/lib/api/exposure.ts` (`checkExposure`) sends `POST /exposure/check` with `{ "email": "..." }`.
-3. `src/routes/exposure/check/+server.ts` validates and normalizes the email, fetches user breach details and the cached breach metadata catalog from XposedOrNot, sorts incidents newest-first, and calculates the score and risk level.
-4. `+page.svelte` renders `ScoreCard.svelte` and `BreachList.svelte` (or loading/error feedback).
-
-### Example Request
-
-```json
-{
-  "email": "you@example.com"
-}
-```
-
-### Example Response
-
-```json
-{
-  "email": "you@example.com",
-  "score": 40,
-  "level": "Medium",
-  "breaches": [
-    {
-      "breachName": "ExampleBreach",
-      "breachDate": "2024-06-01T00:00:00+00:00",
-      "dataClasses": ["Email addresses", "Passwords"]
-    }
-  ]
-}
-```
+- **Upstream Provider:** XposedOrNot REST API (`https://api.xposedornot.com/v1`)
 
 ## Local Development
 
@@ -70,61 +25,24 @@ npm install
 npm run dev
 ```
 
-The development server runs on `http://localhost:3000`.
-
-### Optional Environment Variables
-
-By default, the client posts to the built-in SvelteKit route `/exposure/check` on the same origin. You can override the target API with:
-
-```env
-PUBLIC_API_BASE_URL=
-PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check
-```
+The development server runs at `http://localhost:3000`.
 
 ## Build & Deployment
 
-### Vercel (Serverless)
-
-[`vite.config.ts`](vite.config.ts) automatically selects `@sveltejs/adapter-vercel` whenever `VERCEL` is set, and [`vercel.json`](vercel.json) configures the SvelteKit framework preset:
-
-```bash
-npx vercel --prod
-```
-
-You can also verify the Vercel build output locally with `npm run build:vercel`.
-
-### Node / Docker
-
-Build the production Node server (`@sveltejs/adapter-node`) and run it locally:
-
 ```bash
 npm run build
-PORT=3000 node build
+PORT=3000 npm start
 ```
 
-Docker deployment is configured in [`Dockerfile`](Dockerfile) (Node 22 slim, port `3000`) and Render service configuration is defined in [`render.yaml`](render.yaml) with health check path `/health`.
+Health check endpoint: `GET /health` (`{"status":"UP"}`).
 
-## Project Structure
+## Documentation
 
-```text
-src/
- ├─ app.html                         # HTML shell & extension error guard
- ├─ lib/
- │   ├─ api/exposure.ts              # Frontend API client (checkExposure)
- │   ├─ components/
- │   │   ├─ BreachList.svelte        # Incident timeline & sensitive data indicators
- │   │   ├─ EmailCheckForm.svelte    # Email submission form
- │   │   └─ ScoreCard.svelte         # Risk index meter & level summary
- │   ├─ docs.ts                      # Markdown loader & TOC builder
- │   └─ types/exposure.ts            # Shared TypeScript contracts
- └─ routes/
-     ├─ +error.svelte                # Styled 404 / error boundary page
-     ├─ +page.svelte                 # Main exposure lookup interface
-     ├─ docs/                        # Built-in documentation viewer (/docs)
-     ├─ exposure/check/+server.ts    # Server-side XposedOrNot proxy & scoring
-     └─ health/+server.ts            # Health probe endpoint (GET /health)
-```
-
-## License
-
-MIT
+- [Project Overview](docs/overview.md)
+- [Product Requirements](docs/product-requirements.md)
+- [Architecture](docs/architecture.md)
+- [API Contract](docs/api.md)
+- [Frontend SDK & Diagrams](API-Reference.MD)
+- [Operations](docs/operations.md)
+- [Roadmap & Backlog](docs/roadmap.md)
+- [Architecture Decision Records](docs/decisions/README.md)

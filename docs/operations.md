@@ -1,7 +1,7 @@
 # Operations
 
 **Status:** Current container and Node runtime configuration  
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-09
 
 ## Local Development
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the full-stack SvelteKit app (UI, `/docs`, `/exposure/check`, `/health`) on `http://localhost:3000`.
+Vite serves the full-stack SvelteKit app (Email Scanner `/`, Domain Look Up `/domain`, API Status `/status`, `/docs`, `/exposure/check`, `/health`) on `http://localhost:3000`.
 
 ### Available Scripts (`package.json`)
 
@@ -41,7 +41,7 @@ Vite serves the full-stack SvelteKit app (UI, `/docs`, `/exposure/check`, `/heal
 
 - Import the repository in Vercel or run `npx vercel --prod`.
 - Test the Vercel build output locally with `npm run build:vercel`.
-- Note that in serverless deployments, the 1-hour `/v1/breaches` metadata cache is scoped per warm function instance.
+- Note that in serverless deployments, the 15-minute lookup caches and 1-hour `/v1/breaches` metadata cache are scoped per warm function instance.
 
 ### Container & Render
 
@@ -57,7 +57,7 @@ docker run --rm -p 3000:3000 exposurewatch
 ## Health & Troubleshooting
 
 - **Health check:** `GET /health` returns HTTP `200` with `{"status":"UP"}`.
-- **Upstream metadata cache:** `/exposure/check/+server.ts` caches `https://api.xposedornot.com/v1/breaches` in process memory for 1 hour (`CACHE_TTL_MS`). Restarting the Node process clears the cache.
+- **Server caching & throttling:** `src/lib/server/xposedOrNot.ts` caches email and domain lookup results for 15 minutes (`CACHE_TTL_MS`), caches `https://api.xposedornot.com/v1/breaches` metadata for 1 hour (`METADATA_TTL_MS`), and spaces outbound XposedOrNot requests by at least 1,050 ms. Restarting the Node process clears all caches.
 - **Documentation 404s:** Requests to `/docs` redirect (`307`) to `/docs/overview`; unknown slugs render `src/routes/+error.svelte` with HTTP `404`.
 - **Iframe preview fetch guard:** [`vite.config.ts`](../vite.config.ts) patches SvelteKit's client `fetcher.js` `window.fetch` assignment in a `try/catch` block so restricted preview environments where `window.fetch` is getter-only do not throw at startup.
 

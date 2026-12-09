@@ -2,6 +2,7 @@
   import EmailCheckForm from "$lib/components/EmailCheckForm.svelte";
   import ScoreCard from "$lib/components/ScoreCard.svelte";
   import DetailedExposureReport from "$lib/components/DetailedExposureReport.svelte";
+  import SiteHeader from "$lib/components/SiteHeader.svelte";
   import { checkExposure } from "$lib/api/exposure";
   import type { ExposureResult } from "$lib/types/exposure";
 
@@ -24,46 +25,37 @@
 </script>
 
 <svelte:head>
-  <title>ExposureWatch — Email Exposure Intelligence</title>
-  <meta name="description" content="Check whether an email address has appeared in known data breaches with privacy-first exposure scoring." />
+  <title>ExposureWatch — Single Email Scanner</title>
+  <meta name="description" content="Instant email breach lookup with risk scorecards and detailed breach breakdowns." />
 </svelte:head>
 
 <div class="page-shell">
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="ExposureWatch home">
-      <span class="brand-mark" aria-hidden="true">E</span>
-      <span class="brand-name">Exposure<span class="brand-accent">Watch</span></span>
-    </a>
-    <nav class="header-nav" aria-label="Main navigation">
-      <a class="nav-link active" href="/" aria-current="page">Email Checker</a>
-      <a class="nav-link" href="/docs">Documentation</a>
-    </nav>
-  </header>
+  <SiteHeader />
 
   <main>
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <div class="eyebrow-chip">
-          <span>Security Intelligence</span>
+          <span>Page 1 · Single Email Scanner</span>
         </div>
         <h1 id="page-title">
-          Know where your email has been <span class="teal-accent">exposed.</span>
+          Instant email breach <span class="teal-accent">intelligence.</span>
         </h1>
         <p class="lede">
-          Check an email address against verified breach databases and receive a clear risk assessment with the incidents that contributed to it.
+          Scan any email address against verified data breaches and paste dumps. Get precise risk scores, exposed password metrics, and incident timelines.
         </p>
         <div class="trust-grid" aria-label="Core features">
           <div class="trust-card">
-            <strong>Targeted Check</strong>
-            <span>One secure, focused search</span>
+            <strong>Instant Lookup</strong>
+            <span>Sub-second encrypted query check</span>
           </div>
           <div class="trust-card">
-            <strong>Clear Context</strong>
-            <span>Transparent risk calculation</span>
+            <strong>Risk Scorecard</strong>
+            <span>Transparent threat index calculation</span>
           </div>
           <div class="trust-card">
-            <strong>Actionable Details</strong>
-            <span>Exposed data classes identified</span>
+            <strong>Detailed Breakdowns</strong>
+            <span>Exposed data classes & records</span>
           </div>
         </div>
       </div>
@@ -72,10 +64,10 @@
         <section class="check-panel" aria-labelledby="check-heading">
           <div class="panel-heading">
             <div>
-              <span class="section-label">Exposure Lookup</span>
+              <span class="section-label">Email Lookup</span>
               <h2 id="check-heading">Check an email address</h2>
             </div>
-            <span class="shield-badge">Confidential</span>
+            <span class="shield-badge">Secure v2.0</span>
           </div>
           <EmailCheckForm onCheck={handleCheck} disabled={loading} />
         </section>
@@ -87,14 +79,14 @@
         <span class="spinner" aria-hidden="true"></span>
         <div class="message-text">
           <strong>Scanning Known Records</strong>
-          <span>Cross-referencing verified breach databases…</span>
+          <span>Cross-referencing verified breach databases and paste repositories…</span>
         </div>
       </section>
     {:else if error}
       <section class="message error" role="alert">
         <span class="message-code">NOTICE</span>
         <div class="message-text">
-          <strong>Check Incomplete</strong>
+          <strong>Scan Incomplete</strong>
           <span>{error}</span>
         </div>
       </section>
@@ -130,11 +122,11 @@
             <div class="advisory-text">
               <strong>Recommended Action:</strong>
               {#if result.score >= 70}
-                Elevated threat level. Update passwords across impacted services and enable Multi-Factor Authentication (2FA) wherever available.
+                Elevated threat level. Update passwords across impacted services and enable Multi-Factor Authentication (2FA).
               {:else if result.score >= 40}
                 Moderate exposure identified. Review shared passwords and audit linked accounts.
               {:else if result.score > 0}
-                Minor exposure found. Maintain standard credential hygiene and monitor accounts.
+                Minor exposure found. Maintain standard credential hygiene.
               {:else}
                 No active exposure detected in verified databases.
               {/if}
@@ -144,7 +136,7 @@
 
         <div class="result-grid">
           <ScoreCard score={result.score} level={result.level} />
-          <DetailedExposureReport breaches={result.breaches} pastes={result.pastes} />
+          <DetailedExposureReport breaches={result.breaches} pastes={result.pastes} analytics={result.analytics} />
         </div>
       </section>
     {/if}
@@ -153,7 +145,7 @@
   <footer>
     <div class="footer-col">
       <span class="footer-brand">Exposure<span class="brand-accent">Watch</span></span>
-      <span class="footer-desc">Security awareness and credential exposure tracking.</span>
+      <span class="footer-desc">Single Email Scanner powered by XposedOrNot.</span>
     </div>
     <div class="footer-center">
       <span>Private by design · No credentials or queries recorded</span>
@@ -167,24 +159,19 @@
 <style>
   :global(*) { box-sizing: border-box; }
   
-  /* Light Mode Palette (Default) */
   :global(:root) {
     color-scheme: light dark;
     --bg: #F2F2F0;
     --surface: #FFFFFF;
     --surface-hover: #E0F4F5;
-    
     --text-primary: #2B2B2B;
     --text-secondary: #5A5A5A;
     --text-tertiary: #9C9C9C;
-    
     --border: #D7D7D5;
-    
     --accent: #006B73;
     --accent-hover: #00848D;
     --accent-soft: #E0F4F5;
     --accent-contrast: #FFFFFF;
-    
     --status-success: #2F7F6D;
     --status-success-bg: #EAF4F1;
     --status-warning: #D9A441;
@@ -193,24 +180,19 @@
     --status-error-bg: #FAEDED;
   }
 
-  /* Dark Mode Palette (Triggered by user device / browser setting) */
   @media (prefers-color-scheme: dark) {
     :global(:root) {
       --bg: #121417;
       --surface: #1A1D21;
       --surface-hover: rgba(0, 163, 166, 0.14);
-      
       --text-primary: #E8EAED;
       --text-secondary: #9FA6B2;
       --text-tertiary: #6C727D;
-      
       --border: #2D3239;
-      
       --accent: #00A3A6;
       --accent-hover: #21C1C4;
       --accent-soft: rgba(0, 163, 166, 0.15);
       --accent-contrast: #0E1217;
-      
       --status-success: #34D399;
       --status-success-bg: rgba(52, 211, 153, 0.14);
       --status-warning: #FBBF24;
@@ -233,7 +215,6 @@
   }
 
   :global(button), :global(input) { font: inherit; }
-  :global(::selection) { background: var(--accent-soft); color: var(--accent); }
 
   .page-shell {
     min-height: 100vh;
@@ -241,84 +222,11 @@
     display: flex;
     flex-direction: column;
     background-color: var(--bg);
-    transition: background-color 0.2s;
   }
 
-  .site-header, main, footer {
+  main, footer {
     width: min(1280px, calc(100% - clamp(1.5rem, 5vw, 4rem)));
     margin-inline: auto;
-  }
-
-  .site-header {
-    min-height: 68px;
-    padding-block: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    text-decoration: none;
-    color: var(--text-primary);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .brand-mark {
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 0.95rem;
-    font-weight: 800;
-  }
-
-  .brand-name {
-    font-size: clamp(1rem, 2.5vw, 1.15rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-
-  .brand-accent {
-    color: var(--accent);
-  }
-
-  .header-nav {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.75rem, 2.5vw, 1.5rem);
-    flex-shrink: 0;
-  }
-
-  .nav-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: color 0.15s;
-  }
-  .nav-link:hover { color: var(--accent-hover); }
-  .nav-link.active {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .nav-link:focus-visible, .brand:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-    border-radius: 4px;
   }
 
   main {
@@ -502,7 +410,6 @@
     border-color: rgba(201, 79, 79, 0.35);
     background: var(--status-error-bg);
   }
-  .error strong { color: var(--status-error); }
   .message-code {
     font: 700 0.68rem ui-monospace, SFMono-Regular, Menlo, monospace;
     letter-spacing: 0.08em;
@@ -678,14 +585,6 @@
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  @media (prefers-reduced-motion: reduce) {
-    :global(html) { scroll-behavior: auto; }
-    :global(body), .page-shell, .nav-link, .spinner {
-      transition: none;
-      animation: none;
-    }
-  }
-
   @media (max-width: 960px) {
     .hero {
       min-height: auto;
@@ -698,13 +597,6 @@
   }
 
   @media (max-width: 640px) {
-    .site-header {
-      min-height: 62px;
-    }
-    .nav-link {
-      min-height: 44px;
-      font-size: 0.82rem;
-    }
     .trust-grid {
       grid-template-columns: 1fr;
       gap: 0.6rem;
@@ -721,19 +613,6 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 0.75rem;
-    }
-  }
-
-  @media (max-width: 400px) {
-    .site-header {
-      flex-wrap: wrap;
-      gap: 0.4rem 1rem;
-    }
-    .header-nav {
-      width: 100%;
-      justify-content: flex-start;
-      border-top: 1px solid var(--border);
-      padding-top: 0.25rem;
     }
   }
 </style>

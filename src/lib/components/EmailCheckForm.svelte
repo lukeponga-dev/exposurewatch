@@ -7,10 +7,17 @@
   let { onCheck, disabled = false }: Props = $props();
   let email = $state("");
 
+  const sampleEmails = ["test@example.com", "support@github.com", "admin@adobe.com"];
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     const value = email.trim();
     if (value) onCheck(value);
+  }
+
+  function useSample(sample: string) {
+    email = sample;
+    onCheck(sample);
   }
 </script>
 
@@ -39,6 +46,14 @@
         required
         {disabled}
       />
+    </div>
+    <div class="samples-row">
+      <span class="samples-label">Quick test:</span>
+      {#each sampleEmails as sample}
+        <button type="button" class="sample-chip" onclick={() => useSample(sample)} {disabled}>
+          {sample}
+        </button>
+      {/each}
     </div>
   </div>
 
@@ -147,6 +162,34 @@
   }
   .input-wrap:focus-within .mail-icon {
     color: var(--accent, #006B73);
+  }
+
+  .samples-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+  .samples-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary, #5A5A5A);
+  }
+  .sample-chip {
+    font-family: ui-monospace, monospace;
+    font-size: 0.7rem;
+    background: var(--bg, #F2F2F0);
+    border: 1px solid var(--border, #D7D7D5);
+    color: var(--text-secondary, #5A5A5A);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sample-chip:hover {
+    background: var(--accent-soft, #E0F4F5);
+    color: var(--accent, #006B73);
+    border-color: var(--accent, #006B73);
   }
 
   .submit-btn {

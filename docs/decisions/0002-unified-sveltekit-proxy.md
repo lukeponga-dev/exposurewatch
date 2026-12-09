@@ -18,10 +18,10 @@ Run ExposureWatch as a unified full-stack SvelteKit 5 application using `@svelte
 ## Alternatives Considered
 
 - **Maintain separate Spring Boot and SvelteKit deployments:** Increases deployment overhead and CORS complexity for a stateless lookup proxy.
-- **Direct browser calls to XposedOrNot:** Exposes upstream integration logic to clients and prevents server-side metadata caching.
+- **Direct browser calls to XposedOrNot:** Exposes upstream integration logic to clients and prevents server-side caching (used only as a lightweight `GET /v1/breaches` reachability check on `/status`).
 
 ## Consequences
 
 - Local development requires only `npm install && npm run dev` on port `3000`.
-- Server-side 1-hour breach metadata caching and email normalization stay encapsulated on the Node server.
-- Future scaling controls (per-email caching, rate limiting) can be added directly in SvelteKit server hooks or `/exposure/check/+server.ts`.
+- Server-side 15-minute email/domain lookup caching, 1-hour breach metadata caching, 1,050 ms request throttling, and input normalization stay encapsulated on the Node server.
+- Future scaling controls (per-client HTTP `429` rate limiting, cryptographic hash cache keys) can be added directly in SvelteKit server hooks or `src/lib/server/xposedOrNot.ts`.

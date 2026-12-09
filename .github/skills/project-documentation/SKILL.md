@@ -1,7 +1,7 @@
 ---
 name: project-documentation
-description: 'Create and maintain project documentation for software products. Use when asked for a project charter, PRD, requirements, roadmap, backlog, architecture overview, ADRs, API documentation, release plan, README, or a complete documentation set. Inspects the repository, distinguishes facts from decisions and assumptions, and produces linked, implementation-ready Markdown documents.'
-argument-hint: 'Describe the documentation set, audience, and project or feature scope.'
+description: "Create and maintain project documentation for software products. Use when asked for a project charter, PRD, requirements, roadmap, backlog, architecture overview, ADRs, API documentation, release plan, README, or a complete documentation set. Inspects the repository, distinguishes facts from decisions and assumptions, and produces linked, implementation-ready Markdown documents."
+argument-hint: "Describe the documentation set, audience, and project or feature scope."
 ---
 
 # Project Documentation
@@ -36,14 +36,14 @@ Extract the requested outcome, audience, scope, format, and constraints from the
 
 Choose the smallest useful deliverable:
 
-| Request | Default output |
-| --- | --- |
-| Project overview or onboarding | `README.md` or `docs/overview.md` |
-| Product definition | `docs/product-requirements.md` |
-| Delivery planning | `docs/roadmap.md` and `docs/backlog.md` |
-| Architecture or integrations | `docs/architecture.md` and relevant ADRs |
-| API behavior | `docs/api.md`, linked to the API source of truth |
-| Complete documentation set | Overview, requirements, roadmap, architecture, API, operations, and ADR index as justified by evidence |
+| Request                        | Default output                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Project overview or onboarding | `README.md` or `docs/overview.md`                                                                      |
+| Product definition             | `docs/product-requirements.md`                                                                         |
+| Delivery planning              | `docs/roadmap.md` and `docs/backlog.md`                                                                |
+| Architecture or integrations   | `docs/architecture.md` and relevant ADRs                                                               |
+| API behavior                   | `docs/api.md`, linked to the API source of truth                                                       |
+| Complete documentation set     | Overview, requirements, roadmap, architecture, API, operations, and ADR index as justified by evidence |
 
 Use the repository's existing documentation directory and naming conventions. If none exists, use `docs/` for new project documentation. Do not move existing files merely to match this preference.
 

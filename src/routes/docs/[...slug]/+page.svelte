@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PageData } from "./$types";
+  import SiteHeader from "$lib/components/SiteHeader.svelte";
   let { data }: { data: PageData } = $props();
   let query = $state("");
   let navOpen = $state(false);
@@ -15,16 +16,7 @@
 </svelte:head>
 
 <div class="docs-shell">
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="ExposureWatch home">
-      <span class="brand-mark" aria-hidden="true">E</span>
-      <span class="brand-name">Exposure<span class="brand-accent">Watch</span></span>
-    </a>
-    <nav class="header-nav" aria-label="Main navigation">
-      <a class="nav-link" href="/">Email Checker</a>
-      <a class="nav-link active" href="/docs" aria-current="page">Documentation</a>
-    </nav>
-  </header>
+  <SiteHeader maxWidth="1440px" />
 
   <div class="docs-grid">
     <aside class="sidebar">
@@ -201,76 +193,6 @@
     min-height: 100dvh;
     background-color: var(--bg);
     transition: background-color 0.2s;
-  }
-  .site-header {
-    width: min(1440px, calc(100% - clamp(1.5rem, 5vw, 4rem)));
-    margin-inline: auto;
-    min-height: 68px;
-    padding-block: 0.75rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    color: var(--text-primary);
-    font-weight: 700;
-    text-decoration: none;
-    font-size: clamp(1rem, 2.5vw, 1.15rem);
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .brand-mark {
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 0.95rem;
-    font-weight: 800;
-  }
-  .brand-name {
-    color: var(--text-primary);
-  }
-  .brand-accent {
-    color: var(--accent);
-  }
-  .header-nav {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.75rem, 2.5vw, 1.5rem);
-    flex-shrink: 0;
-  }
-  .nav-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: color 0.15s;
-  }
-  .nav-link:hover {
-    color: var(--accent-hover);
-  }
-  .nav-link.active {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .nav-link:focus-visible, .brand:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-    border-radius: 4px;
   }
 
   .docs-grid {
@@ -675,7 +597,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     :global(html) { scroll-behavior: auto; }
-    :global(body), .docs-shell, .nav-link, .mobile-nav-toggle svg, input, .nav-group a, .toc a {
+    :global(body), .docs-shell, .mobile-nav-toggle svg, input, .nav-group a, .toc a {
       transition: none;
     }
   }
@@ -719,29 +641,6 @@
     }
     .nav-group a {
       min-height: 44px;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .site-header {
-      min-height: 62px;
-    }
-    .nav-link {
-      min-height: 44px;
-      font-size: 0.82rem;
-    }
-  }
-
-  @media (max-width: 400px) {
-    .site-header {
-      flex-wrap: wrap;
-      gap: 0.4rem 1rem;
-    }
-    .header-nav {
-      width: 100%;
-      justify-content: flex-start;
-      border-top: 1px solid var(--border);
-      padding-top: 0.25rem;
     }
   }
 </style>

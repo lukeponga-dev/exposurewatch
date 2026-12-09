@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import SiteHeader from "$lib/components/SiteHeader.svelte";
 </script>
 
 <svelte:head>
@@ -7,16 +8,7 @@
 </svelte:head>
 
 <div class="error-shell">
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="ExposureWatch home">
-      <span class="brand-mark" aria-hidden="true">E</span>
-      <span class="brand-name">Exposure<span class="brand-accent">Watch</span></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="/">Email checker</a>
-      <a href="/docs">Documentation</a>
-    </nav>
-  </header>
+  <SiteHeader />
 
   <main>
     <section class="error-card" role="alert">
@@ -82,73 +74,9 @@
     background: var(--bg);
   }
 
-  .site-header,
   main {
     width: min(1280px, calc(100% - clamp(1.5rem, 5vw, 4rem)));
     margin-inline: auto;
-  }
-
-  .site-header {
-    min-height: 68px;
-    padding-block: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    text-decoration: none;
-    color: var(--text-primary);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .brand-mark {
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 6px;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 0.95rem;
-    font-weight: 800;
-  }
-
-  .brand-name {
-    font-size: clamp(1rem, 2.5vw, 1.15rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .brand-accent {
-    color: var(--accent);
-  }
-
-  header nav {
-    display: flex;
-    gap: clamp(0.75rem, 2.5vw, 1.5rem);
-    flex-shrink: 0;
-  }
-
-  header nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  header nav a:hover {
-    color: var(--accent-hover);
   }
 
   main {
@@ -242,18 +170,6 @@
     .primary-btn,
     .secondary-btn {
       width: 100%;
-    }
-  }
-
-  @media (max-width: 400px) {
-    .site-header {
-      flex-wrap: wrap;
-      gap: 0.4rem 1rem;
-    }
-    header nav {
-      width: 100%;
-      border-top: 1px solid var(--border);
-      padding-top: 0.25rem;
     }
   }
 </style>
