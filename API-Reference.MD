@@ -1,33 +1,40 @@
-# Full API Reference (Frontend + Backend)
+# Full API Reference (Frontend + Server Routes)
 
-> [Return to README](https://github.com/lukeponga-dev/exposurewatch/README.md)
+> See the [Canonical API Contract](docs/api.md) and [README](README.md) for setup and operational notes.
 
-## 1. POST /exposure/check
+## 1. `POST /exposure/check`
+
+Implemented in [`src/routes/exposure/check/+server.ts`](src/routes/exposure/check/+server.ts).
 
 ### Request
 
-`POST {PUBLIC_API_BASE_URL}{PUBLIC_EXPOSURE_CHECK_PATH}`
- `Content-Type: application/json`
+```http
+POST {PUBLIC_API_BASE_URL}{PUBLIC_EXPOSURE_CHECK_PATH}
+Content-Type: application/json
+```
+
+Default path when `PUBLIC_API_BASE_URL` is empty: `POST /exposure/check`. Also accepts `application/x-www-form-urlencoded` (`email=...`).
 
 ### Body
 
 ```json
 {
-  "email": "string"
+  "email": "you@example.com"
 }
 ```
 
-### Response
+### Response (`200 OK`)
 
 ```json
 {
-  "email": "test@example.com",
-  "score": number,
-  "level": "Low" | "Medium" | "High" | "Critical",
+  "email": "you@example.com",
+  "score": 40,
+  "level": "Medium",
   "breaches": [
     {
-      "breachName": "string",
-      "dataClasses": ["string", ...]
+      "breachName": "ExampleBreach",
+      "breachDate": "2024-06-01T00:00:00+00:00",
+      "dataClasses": ["Email addresses", "Passwords"]
     }
   ]
 }
@@ -35,101 +42,83 @@
 
 ### Status Codes
 
-| Code | Meaning |
-| --- | --- |
-| 200 | Exposure report returned |
-| 400 | Invalid JSON request |
-| 502 | Exposure provider unavailable |
-| 503 | Exposure service is not configured |
+| Code  | Meaning                                                                         |
+| ----- | ------------------------------------------------------------------------------- |
+| `200` | Exposure report returned (`score`, `level`, and `breaches` sorted newest-first) |
+| `400` | Invalid JSON/form payload, unsupported `Content-Type`, or invalid email string  |
 
 ---
 
-## 2. Frontend API Wrapper
+## 2. `GET /health`
 
-`fetchExposure(email: string): Promise<ExposureResult>`
- Located in: `src/lib/api/exposure.ts`
+Implemented in [`src/routes/health/+server.ts`](src/routes/health/+server.ts).
 
-### Types
+```json
+{
+  "status": "UP"
+}
+```
+
+---
+
+## 3. Frontend API Wrapper
+
+`checkExposure(email: string): Promise<ExposureResult>` located in [`src/lib/api/exposure.ts`](src/lib/api/exposure.ts).
+
+### Shared Types (`src/lib/types/exposure.ts`)
 
 ```typescript
-export interface ExposureResult {
-  email: string;
-  score: number;
-  level: "Low" | "Medium" | "High" | "Critical";
-  breaches: Breach[];
-}
+export type ExposureLevel = "Low" | "Medium" | "High" | "Critical";
 
 export interface Breach {
   breachName: string;
+  breachDate?: string;
   dataClasses: string[];
 }
-```
 
-The backend controller and model records are authoritative for the wire contract. See the [canonical API contract](docs/api.md) for normalization, scoring, form requests, health, and error details.
-
-### 🔁 Sequence Diagrams
-
-**1. Email Exposure Check Flow**
-
-```mermaid
-sequenceDiagram 
-     participant U as User
-    participant F as SvelteKit Frontend
-    participant A as ExposureWatch API
-
-    U->>F: Enter email + submit
-    F->>A: POST /exposure/check { email }
-    A->>A: Validate + compute score
-    A-->>F: JSON exposure result
-    F-->>U: Render score, level, breaches
-```
-
-**2. Frontend Internal Flow**
-
-```mermaid
- sequenceDiagram
-    participant P as +page.svelte
-    participant C as EmailInput.svelte
-    participant API as exposure.ts
-    participant R as ExposureResult.svelte
-
-    P->>C: Render input component
-    C->>API: fetchExposure(email)
-    API->>API: Fetch + parse JSON
-    API-->>C: ExposureResult
-    C->>R: Pass result as props
-    R-->>P: Render final UI
+export interface ExposureResult {
+  email: string;
+  score: number;
+  level: ExposureLevel;
+  breaches: Breach[];
+}
 ```
 
 ---
 
-## **Deployment Architecture Diagrams**
+## 4. Sequence & Deployment Diagrams
 
-**1. High-Level Deployment**
+### Email Exposure Check Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant P as +page.svelte
+    participant F as EmailCheckForm.svelte
+    participant API as checkExposure (exposure.ts)
+    participant S as /exposure/check/+server.ts
+    participant X as XposedOrNot API
+
+    U->>F: Enter email & submit
+    F->>P: onCheck(email)
+    P->>API: checkExposure(email)
+    API->>S: POST /exposure/check { email }
+    S->>X: GET /v1/check-email/{email}?details=true
+    S->>X: GET /v1/breaches (1h memory cache)
+    X-->>S: Breach records + metadata
+    S-->>API: ExposureResult JSON
+    API-->>P: Resolved ExposureResult
+    P-->>U: Render ScoreCard & BreachList
+```
+
+### Unified Runtime Deployment
 
 ```mermaid
 flowchart LR
     U(User Browser)
-    F(SvelteKit Frontend<br/>Vercel Deployment)
-    A(Spring Boot API<br/>exposurewatch.nz)
+    S(SvelteKit Node Server<br/>Docker · Port 3000)
+    X(XposedOrNot API<br/>api.xposedornot.com)
 
-    U --> F
-    F --> A
-```
-
-**2. Infrastructure Layout**
-
-```mermaid
-flowchart TD
-    subgraph Vercel
-        F[SvelteKit App]
-    end
-
-    subgraph Backend
-        A[Spring Boot API]
-        DB[(Breach Data Sources)]
-    end
-
-    F --> A
-    A --> DB
+    U -->|UI + /exposure/check| S
+    S -->|Server-side lookup + 1h metadata cache| X
 ```

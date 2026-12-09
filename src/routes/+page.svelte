@@ -34,13 +34,10 @@
       <span class="brand-mark" aria-hidden="true">E</span>
       <span class="brand-name">Exposure<span class="brand-accent">Watch</span></span>
     </a>
-    <div class="header-meta">
-      <a class="docs-link" href="/docs">Documentation</a>
-      <div class="status-indicator">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span class="status-label">Privacy-First Engine</span>
-      </div>
-    </div>
+    <nav class="header-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="/" aria-current="page">Email Checker</a>
+      <a class="nav-link" href="/docs">Documentation</a>
+    </nav>
   </header>
 
   <main>
@@ -227,6 +224,7 @@
   :global(body) {
     margin: 0;
     min-width: 320px;
+    overflow-x: hidden;
     background: var(--bg);
     color: var(--text-primary);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -239,6 +237,7 @@
 
   .page-shell {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     background-color: var(--bg);
@@ -246,32 +245,35 @@
   }
 
   .site-header, main, footer {
-    width: min(1280px, calc(100% - 4rem));
+    width: min(1280px, calc(100% - clamp(1.5rem, 5vw, 4rem)));
     margin-inline: auto;
   }
 
   .site-header {
-    height: 76px;
+    min-height: 68px;
+    padding-block: 0.75rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 2rem;
+    gap: 1rem;
     border-bottom: 1px solid var(--border);
   }
 
   .brand {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     text-decoration: none;
     color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .brand-mark {
     display: grid;
     place-items: center;
-    width: 2.2rem;
-    height: 2.2rem;
+    width: 2.1rem;
+    height: 2.1rem;
     border-radius: 6px;
     background: var(--accent);
     color: var(--accent-contrast);
@@ -280,7 +282,7 @@
   }
 
   .brand-name {
-    font-size: 1.15rem;
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--text-primary);
@@ -290,62 +292,56 @@
     color: var(--accent);
   }
 
-  .header-meta {
+  .header-nav {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: clamp(0.75rem, 2.5vw, 1.5rem);
+    flex-shrink: 0;
   }
 
-  .docs-link {
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--text-secondary);
     text-decoration: none;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: color 0.15s;
   }
-  .docs-link:hover { color: var(--accent-hover); }
-  .docs-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-
-  .status-indicator {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.3rem 0.7rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 999px;
+  .nav-link:hover { color: var(--accent-hover); }
+  .nav-link.active {
+    color: var(--accent);
+    font-weight: 600;
   }
-  .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-  .status-label {
-    font-family: ui-monospace, monospace;
-    font-size: 0.7rem;
-    color: var(--text-secondary);
+  .nav-link:focus-visible, .brand:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 4px;
   }
 
   main {
     flex: 1;
-    padding: 3rem 0 5rem;
+    padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(2.5rem, 6vw, 5rem);
     display: grid;
-    gap: 2.5rem;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    align-content: start;
   }
 
   .hero {
-    min-height: 420px;
+    min-height: 400px;
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
     align-items: center;
-    gap: 3.5rem;
-    padding: 1rem 0;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    padding: 0.5rem 0;
   }
 
   .hero-copy {
     display: grid;
     gap: 1.25rem;
+    min-width: 0;
   }
 
   .eyebrow-chip {
@@ -367,11 +363,12 @@
   h1 {
     max-width: 760px;
     margin: 0;
-    font-size: clamp(2.8rem, 4vw, 3.8rem);
-    line-height: 1.05;
+    font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+    line-height: 1.06;
     letter-spacing: -0.04em;
     font-weight: 800;
     color: var(--text-primary);
+    text-wrap: balance;
   }
 
   .teal-accent {
@@ -383,13 +380,13 @@
     max-width: 580px;
     margin: 0;
     color: var(--text-secondary);
-    font-size: 1.05rem;
+    font-size: clamp(0.95rem, 1.5vw, 1.05rem);
     line-height: 1.6;
   }
 
   .trust-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
     margin-top: 0.5rem;
     padding-top: 1.5rem;
@@ -398,28 +395,31 @@
 
   .trust-card {
     display: grid;
-    gap: 0.2rem;
-    padding: 0.75rem 0.85rem;
-    border-radius: 6px;
+    gap: 0.25rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
+    min-width: 0;
   }
   .trust-card strong {
     color: var(--text-primary);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 650;
   }
   .trust-card span {
     color: var(--text-secondary);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
+    line-height: 1.4;
   }
 
   .hero-right {
     position: relative;
+    min-width: 0;
   }
 
   .check-panel {
-    padding: 2.25rem;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface);
@@ -430,7 +430,8 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
     margin-bottom: 1.35rem;
   }
 
@@ -444,7 +445,7 @@
 
   .panel-heading h2 {
     margin: 0.25rem 0 0;
-    font-size: 1.25rem;
+    font-size: clamp(1.15rem, 2vw, 1.25rem);
     letter-spacing: -0.02em;
     font-weight: 750;
     color: var(--text-primary);
@@ -458,13 +459,14 @@
     padding: 0.2rem 0.55rem;
     border-radius: 4px;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .message {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1.25rem 1.5rem;
+    padding: clamp(1rem, 2.5vw, 1.25rem) clamp(1.1rem, 3vw, 1.5rem);
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
@@ -474,6 +476,7 @@
   .message-text {
     display: grid;
     gap: 0.2rem;
+    min-width: 0;
   }
   .message-text strong {
     font-size: 0.92rem;
@@ -482,11 +485,13 @@
   .message-text span {
     color: var(--text-secondary);
     font-size: 0.82rem;
+    overflow-wrap: anywhere;
   }
 
   .spinner {
     width: 1.3rem;
     height: 1.3rem;
+    flex-shrink: 0;
     border: 2px solid var(--border);
     border-top-color: var(--accent);
     border-radius: 50%;
@@ -506,46 +511,50 @@
     border: 1px solid var(--status-error);
     padding: 0.25rem 0.5rem;
     border-radius: 4px;
+    flex-shrink: 0;
   }
 
   .results {
-    padding: 2.25rem;
+    padding: clamp(1.15rem, 3vw, 2.25rem);
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface);
     box-shadow: 0 2px 14px rgba(0, 0, 0, 0.03);
     display: grid;
-    gap: 1.75rem;
+    gap: clamp(1.25rem, 2.5vw, 1.75rem);
+    min-width: 0;
   }
 
   .result-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1.5rem;
-    padding-bottom: 1.5rem;
+    gap: 1rem 1.5rem;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
   }
 
   .result-header-left {
     display: grid;
     gap: 0.35rem;
+    min-width: 0;
   }
 
   .result-title-row {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
+    gap: 0.75rem;
     flex-wrap: wrap;
   }
 
   .result-title-row h2 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: clamp(1.15rem, 2.8vw, 1.5rem);
     font-weight: 750;
     letter-spacing: -0.03em;
     color: var(--text-primary);
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 
   .security-chip {
@@ -556,6 +565,7 @@
     letter-spacing: 0.06em;
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
+    white-space: nowrap;
   }
 
   .security-chip.critical, .security-chip.high {
@@ -579,6 +589,7 @@
     align-items: flex-end;
     font-family: ui-monospace, monospace;
     font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
   }
 
@@ -591,9 +602,9 @@
 
   .advisory-banner {
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 1rem 1.15rem;
     border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -621,11 +632,12 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
+    margin-top: 0.1rem;
   }
 
   .advisory-text {
     font-size: 0.85rem;
-    line-height: 1.45;
+    line-height: 1.5;
     color: var(--text-primary);
   }
 
@@ -635,8 +647,8 @@
 
   .result-grid {
     display: grid;
-    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
-    gap: 1.75rem;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.5vw, 1.75rem);
     align-items: stretch;
   }
 
@@ -644,8 +656,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
-    padding: 2.25rem 0 3rem;
+    gap: 1rem 1.5rem;
+    padding: 2rem 0 2.75rem;
     border-top: 1px solid var(--border);
     color: var(--text-secondary);
     font-size: 0.78rem;
@@ -666,21 +678,62 @@
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  @media (max-width: 1040px) {
-    .site-header, main, footer { width: min(100% - 3rem, 780px); }
-    .hero { min-height: auto; grid-template-columns: 1fr; gap: 2.5rem; }
-    .result-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) { scroll-behavior: auto; }
+    :global(body), .page-shell, .nav-link, .spinner {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .hero {
+      min-height: auto;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .result-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (max-width: 640px) {
-    .site-header, main, footer { width: calc(100% - 1.5rem); }
-    .site-header { height: 70px; }
-    main { padding: 1.75rem 0 3rem; gap: 1.5rem; }
-    h1 { font-size: clamp(2.3rem, 10vw, 3.2rem); }
-    .trust-grid { grid-template-columns: 1fr; gap: 0.5rem; }
-    .panel-heading, .result-header { align-items: flex-start; flex-direction: column; }
-    .record-count-badge { align-items: flex-start; }
-    .check-panel, .results { padding: 1.5rem; }
-    footer { flex-direction: column; align-items: flex-start; gap: 0.85rem; }
+    .site-header {
+      min-height: 62px;
+    }
+    .nav-link {
+      min-height: 44px;
+      font-size: 0.82rem;
+    }
+    .trust-grid {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      padding-top: 1.25rem;
+    }
+    .result-header {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .record-count-badge {
+      align-items: flex-start;
+    }
+    footer {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .site-header {
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+    }
+    .header-nav {
+      width: 100%;
+      justify-content: flex-start;
+      border-top: 1px solid var(--border);
+      padding-top: 0.25rem;
+    }
   }
 </style>

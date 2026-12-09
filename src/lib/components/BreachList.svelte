@@ -101,13 +101,15 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-width: 0;
   }
   .section-heading {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 1rem;
-    padding-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    padding-bottom: 1.1rem;
     border-bottom: 1px solid var(--border, #D7D7D5);
     margin-bottom: 1rem;
   }
@@ -121,7 +123,7 @@
   }
   h3 {
     margin: 0.25rem 0 0;
-    font-size: 1.25rem;
+    font-size: clamp(1.1rem, 2vw, 1.25rem);
     letter-spacing: -0.02em;
     font-weight: 700;
     color: var(--text-primary, #2B2B2B);
@@ -129,32 +131,40 @@
   .heading-actions {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.65rem;
   }
   .record-badge {
     font-family: ui-monospace, monospace;
     font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary, #5A5A5A);
   }
   .record-badge strong {
     color: var(--text-primary, #2B2B2B);
   }
   .expand-btn {
+    min-height: 40px;
     border: 1px solid var(--accent, #006B73);
     border-radius: 6px;
-    padding: 0.35rem 0.75rem;
+    padding: 0.45rem 0.9rem;
     background: transparent;
     color: var(--accent, #006B73);
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
   .expand-btn:hover {
     background: var(--accent-soft, #E0F4F5);
     border-color: var(--accent-hover, #00848D);
     color: var(--accent-hover, #00848D);
+  }
+  .expand-btn:focus-visible {
+    outline: 2px solid var(--accent, #006B73);
+    outline-offset: 2px;
   }
 
   .breach-list {
@@ -167,13 +177,14 @@
   }
   .breach-item {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-columns: 1.75rem minmax(0, 1fr);
     gap: 0.75rem;
-    padding: 1rem 1.15rem;
+    padding: clamp(0.85rem, 2.5vw, 1.15rem);
     border-radius: 8px;
     background: var(--surface, #FFFFFF);
     border: 1px solid var(--border, #D7D7D5);
     transition: background-color 0.15s, border-color 0.15s;
+    min-width: 0;
   }
   .breach-item:hover {
     background: var(--surface-hover, #E0F4F5);
@@ -182,23 +193,25 @@
   .index-column {
     display: flex;
     align-items: flex-start;
-    padding-top: 0.1rem;
+    padding-top: 0.15rem;
   }
   .index-num {
     font-family: ui-monospace, monospace;
     font-size: 0.7rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--accent, #006B73);
   }
   .breach-main {
     display: grid;
     gap: 0.5rem;
+    min-width: 0;
   }
   .breach-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem 0.75rem;
     flex-wrap: wrap;
   }
   .breach-name {
@@ -206,6 +219,7 @@
     font-weight: 650;
     color: var(--text-primary, #2B2B2B);
     letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
   }
   .breach-date {
     display: inline-flex;
@@ -213,12 +227,14 @@
     gap: 0.35rem;
     font-family: ui-monospace, monospace;
     font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary, #5A5A5A);
     background: var(--bg, #F2F2F0);
     border: 1px solid var(--border, #D7D7D5);
     padding: 0.18rem 0.55rem;
     border-radius: 4px;
     font-weight: 600;
+    white-space: nowrap;
   }
   .calendar-icon {
     color: var(--accent, #006B73);
@@ -238,6 +254,7 @@
     border: 1px solid var(--border, #D7D7D5);
     padding: 0.18rem 0.55rem;
     border-radius: 4px;
+    overflow-wrap: anywhere;
   }
   .pill.sensitive {
     color: var(--status-error, #C94F4F);
@@ -250,6 +267,7 @@
     height: 5px;
     border-radius: 50%;
     background: var(--status-error, #C94F4F);
+    flex-shrink: 0;
   }
   .no-details {
     margin: 0;
@@ -258,7 +276,7 @@
   }
 
   .empty {
-    padding: 3rem 1.5rem;
+    padding: clamp(2rem, 4vw, 3rem) 1.25rem;
     text-align: center;
     display: grid;
     place-items: center;
@@ -286,5 +304,15 @@
     color: var(--text-secondary, #5A5A5A);
     font-size: 0.88rem;
     max-width: 360px;
+  }
+
+  @media (max-width: 560px) {
+    .section-heading {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .expand-btn {
+      min-height: 44px;
+    }
   }
 </style>

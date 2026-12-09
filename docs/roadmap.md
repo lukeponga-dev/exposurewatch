@@ -1,70 +1,49 @@
 # Roadmap And Backlog
 
-**Status:** Proposed sequencing based on the current MVP and documented risks  
-**Last updated:** 2026-10-01
+**Status:** Prioritized sequencing based on the current full-stack SvelteKit codebase  
+**Last updated:** 2026-12-08
 
 ## Milestones
 
-| Milestone                | Outcome                                                                         | Exit criteria                                                                             | Status      |
-| ------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------- |
-| M0: Contract alignment   | Frontend, backend, and docs agree on the exposure response.                     | Contract decision is implemented and checked by a focused test.                           | In progress |
-| M1: MVP hardening        | The public service tolerates normal low-volume use.                             | Caching, throttling, provider failure behavior, and observability are verified.           | Proposed    |
-| M2: Production readiness | Deployment and operational ownership are explicit.                              | Domain, CORS, quotas, terms, health checks, rollback, and support procedure are verified. | Proposed    |
-| M3: Risk-model evolution | Exposure score reflects more than breach count if product evidence supports it. | A versioned scoring policy and evaluation examples are approved.                          | Later       |
+| Milestone                             | Outcome                                                                                                           | Exit Criteria                                                                                                | Status   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- |
+| M0: Unified SvelteKit + Docs Baseline | Single Node app, enriched `breachDate` timeline, adaptive light/dark UI, responsive layouts, and reconciled docs. | App builds (`npm run build`), `/health` and `/docs` serve cleanly, docs match code.                          | Complete |
+| M1: Upstream Resilience & Testing     | Upstream outages surface accurately and core logic is regression-tested.                                          | Explicit `502` handling for non-404 provider errors; automated unit tests for scoring, sorting, and parsing. | Proposed |
+| M2: Quota & Abuse Protection          | Public traffic cannot exhaust upstream XposedOrNot quotas.                                                        | Hash-keyed short-lived lookup cache and request rate limiting verified.                                      | Proposed |
+| M3: Weighted Risk Scoring             | Score reflects breach recency and sensitive data classes in addition to count.                                    | Scoring weights documented, tested, and aligned with UI advisory copy.                                       | Later    |
 
 ## Prioritized Backlog
 
-### P0: Confirm response-contract ownership
+### P0: Surface upstream provider failures explicitly
 
-**Outcome:** The stable, tested contract has an explicitly accountable product owner.
-
-Acceptance criteria:
-
-- Confirm ownership of the canonical level casing and allowed values.
-- Keep `src/lib/types/exposure.ts`, API examples, and backend serialization aligned as the contract evolves.
-- Preserve contract tests for success, validation, provider errors, and scoring boundaries.
-
-Dependencies: product decision on public vocabulary.
-
-### P0: Add provider protection
-
-**Outcome:** A public user cannot exhaust the upstream free quota through the API.
+**Outcome:** Users are informed when XposedOrNot is unreachable instead of seeing `0 breaches` (`Low Risk`).
 
 Acceptance criteria:
 
-- Add short-lived caching using a one-way email key.
-- Add application-level rate limiting with a documented policy.
-- Return a controlled response when the local or upstream limit is reached.
-- Verify that logs do not expose raw email addresses unnecessarily.
+- Return HTTP `502` with `{ "detail": "..." }` when `api.xposedornot.com` returns non-404 5xx/429 responses or fails over the network.
+- Keep `404` (no breaches found for email) mapped to `200` with `breaches: []`.
+- Verify `ScoreCard` / error notice state displays the failure message clearly.
 
-Dependencies: chosen cache and rate-limit mechanism; deployment constraints.
+### P0: Add automated tests for `/exposure/check` and client helpers
 
-### P1: Add automated backend coverage
-
-**Outcome:** Core behavior can be checked without a live provider call.
+**Outcome:** Core normalization, sorting, metadata enrichment, and scoring can be verified offline.
 
 Acceptance criteria:
 
-- Test normalization and score boundaries.
-- Test detailed and name-only provider response mapping.
-- Test invalid JSON requests and provider failures.
-- Use a stubbed provider client for deterministic tests.
+- Test valid, invalid (`400`), empty (`404`), detailed, and name-only upstream payloads using mocked `fetch`.
+- Test newest-first `breachDate` sorting and score boundary transitions (`0`, `20`, `40`, `60`, `80`, `100`).
 
-### P1: Verify deployment operations
+### P1: Add rate limiting and per-email response caching
 
-**Outcome:** Contributors and operators can deploy and recover the service predictably.
+**Outcome:** Repeated checks for the same normalized email reuse short-lived results without hitting XposedOrNot every time.
 
 Acceptance criteria:
 
-- Verify Render health checks and environment variables.
-- Verify frontend API variables and CORS origins in each environment.
-- Document logs, rollback, and provider outage response.
-- Confirm the deployed API and frontend URLs.
+- Cache normalized lookups using a one-way cryptographic hash key with a short TTL.
+- Enforce per-client rate limits on `POST /exposure/check` with HTTP `429` feedback.
 
 ## Definition Of Done
 
-- Acceptance criteria are met and checked.
-- Documentation and examples match the implementation.
-- Relevant automated checks pass.
-- Security, privacy, quota, and operational implications are recorded.
-- The change has an owner and a follow-up decision where required.
+- Acceptance criteria are verified against running code.
+- Related documentation in `docs/` and `API-Reference.MD` is updated alongside code changes.
+- `npm run build` succeeds without build errors.

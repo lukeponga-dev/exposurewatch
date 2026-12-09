@@ -1,14 +1,14 @@
 # API Contract
 
-**Status:** Canonical contract derived from the current backend implementation  
-**Base path:** `/`  
-**Last updated:** 2026-10-01
+**Status:** Canonical contract derived from `src/routes/exposure/check/+server.ts` and `src/routes/health/+server.ts`  
+**Base path:** `/` (same origin by default)  
+**Last updated:** 2026-12-08
 
 ## `POST /exposure/check`
 
-Checks whether an email appears in known breach data.
+Checks whether an email address appears in known public breach data and returns a normalized, sorted exposure report.
 
-### JSON request
+### JSON Request
 
 ```http
 POST /exposure/check
@@ -21,9 +21,7 @@ Content-Type: application/json
 }
 ```
 
-The JSON request requires a non-blank, valid email address. The service trims and lowercases the value before the provider lookup.
-
-### Form request
+### Form Request
 
 ```http
 POST /exposure/check
@@ -34,9 +32,9 @@ Content-Type: application/x-www-form-urlencoded
 email=test@example.com
 ```
 
-The form route is implemented separately from the validated JSON request; validation parity is an open hardening item.
+Both request formats validate that `email` is a non-empty string containing `@`. The server trims whitespace and converts the address to lowercase before querying XposedOrNot.
 
-### Success response
+### Success Response (`200 OK`)
 
 ```json
 {
@@ -45,41 +43,55 @@ The form route is implemented separately from the validated JSON request; valida
   "level": "Medium",
   "breaches": [
     {
-      "breachName": "Example breach",
+      "breachName": "ExampleBreach",
+      "breachDate": "2024-06-01T00:00:00+00:00",
       "dataClasses": ["Email addresses", "Passwords"]
     }
   ]
 }
 ```
 
-The current score is `min(100, breachCount * 20)`. Current levels are `Low` for 0-20, `Medium` for 21-50, `High` for 51-75, and `Critical` for 76-100.
+#### Field Definitions
 
-### Error behavior
+| Field                    | Type                                        | Description                                                                                                 |
+| ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `email`                  | `string`                                    | Trimmed, lowercased email address that was checked.                                                         |
+| `score`                  | `number`                                    | Integer from `0` to `100`, computed as `min(100, breaches.length * 20)`.                                    |
+| `level`                  | `"Low" \| "Medium" \| "High" \| "Critical"` | Risk band: `Low` (`0–20`), `Medium` (`21–50`), `High` (`51–75`), `Critical` (`76–100`).                     |
+| `breaches`               | `Breach[]`                                  | Breach records sorted by `breachDate` descending (dated breaches first, then alphabetical by `breachName`). |
+| `breaches[].breachName`  | `string`                                    | Incident or breach source name.                                                                             |
+| `breaches[].breachDate`  | `string \| undefined`                       | Optional ISO-compatible date string from upstream details or the cached `/v1/breaches` catalog.             |
+| `breaches[].dataClasses` | `string[]`                                  | Exposed data categories (empty array if unavailable).                                                       |
 
-| Status | Current meaning                         |
-| ------ | --------------------------------------- |
-| `400`  | Invalid JSON request validation         |
-| `502`  | Upstream exposure provider failure      |
-| `503`  | Exposure provider configuration failure |
+### Error Behavior
 
-Error bodies use Spring `ProblemDetail` with a title and detail. A complete error contract and rate-limit response are proposed work.
+| Status | Meaning                                                                                      | Response Body              |
+| ------ | -------------------------------------------------------------------------------------------- | -------------------------- |
+| `400`  | Invalid JSON body, invalid form data, unsupported `Content-Type`, or missing/invalid `email` | `{ "detail": "<reason>" }` |
 
-## Health
+> **Current upstream fallback behavior:** Non-404 upstream HTTP errors or network failures when calling `api.xposedornot.com` are logged via `console.warn` on the server and currently resolve with `breaches: []` (`score: 0`, `level: "Low"`). Returning an explicit `502` status on upstream failure is tracked as a hardening item in [roadmap.md](roadmap.md).
 
-- `GET /health` returns `{"status":"UP"}` as a lightweight application health check.
-- `GET /actuator/health` remains available for deployment health checks and is configured as the Render health path.
+## `GET /health`
 
-## Frontend client
+Lightweight liveness probe configured in `render.yaml`:
 
-The frontend calls `${PUBLIC_API_BASE_URL}${PUBLIC_EXPOSURE_CHECK_PATH}` from `src/lib/api/exposure.ts`. The default documented values are:
+```json
+{
+  "status": "UP"
+}
+```
+
+## Frontend Client Integration
+
+`checkExposure(email: string): Promise<ExposureResult>` in [`src/lib/api/exposure.ts`](../src/lib/api/exposure.ts) resolves the request URL from:
 
 ```env
-PUBLIC_API_BASE_URL=http://localhost:8080
+PUBLIC_API_BASE_URL=
 PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check
 ```
 
-Production builds should set `PUBLIC_API_BASE_URL` to the deployed API origin.
+When `PUBLIC_API_BASE_URL` is unset, requests go directly to `/exposure/check` on the SvelteKit server origin. TypeScript interfaces live in [`src/lib/types/exposure.ts`](../src/lib/types/exposure.ts).
 
 ## Source Of Truth
 
-The backend controller and model records are authoritative for the wire contract. The older [API-Reference.MD](../API-Reference.MD) now matches the response fields and status codes, but its diagrams and component names remain legacy material.
+[`src/routes/exposure/check/+server.ts`](../src/routes/exposure/check/+server.ts) and [`src/lib/types/exposure.ts`](../src/lib/types/exposure.ts) are authoritative for the wire contract. See [`API-Reference.MD`](../API-Reference.MD) for TypeScript types and sequence diagrams.

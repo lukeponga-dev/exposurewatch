@@ -1,24 +1,26 @@
 # ADR-0001: Exposure Level Contract
 
 **Status:** Accepted  
-**Date:** 2026-10-01
+**Date:** 2026-10-01 (reconciled 2026-12-08)
 
 ## Context
 
-The backend serializes levels as title-case strings (`Low`, `Medium`, `High`, `Critical`). The frontend type permits uppercase values and the legacy API reference documents only `LOW`, `MEDIUM`, and `HIGH`. The backend also includes `email` in the response while some examples omit it.
+Earlier iterations of the codebase had inconsistencies between lowercase/uppercase severity enums and whether the response echoed the normalized `email` address and `breachDate`. Frontend components and server serialization needed one unambiguous contract.
 
 ## Decision
 
-Use the backend model records and controller behavior as the wire-contract source of truth, including title-case levels (`Low`, `Medium`, `High`, `Critical`) and the `email` response field. The frontend types and published examples are aligned to that contract.
+The server route [`src/routes/exposure/check/+server.ts`](../../src/routes/exposure/check/+server.ts) and [`src/lib/types/exposure.ts`](../../src/lib/types/exposure.ts) define the canonical wire contract:
+
+- `level` uses title-case values: `"Low" | "Medium" | "High" | "Critical"`.
+- `email` is returned in trimmed, lowercased form on every `200` response.
+- Each breach object includes `breachName`, optional `breachDate`, and `dataClasses`.
 
 ## Alternatives Considered
 
-- Change the backend to uppercase levels: consistent with the current frontend union, but changes the existing API output.
-- Change the frontend and docs to title-case levels: matches the current backend and adds `Critical`, but requires consumer updates.
-- Support both values permanently: reduces immediate breakage but creates ambiguity and weakens contract validation.
+- **Uppercase-only enum (`LOW`, `MEDIUM`, `HIGH`):** Omitted `Critical` and diverged from UI labels.
+- **Supporting dual casings:** Created unnecessary ambiguity across components and documentation.
 
 ## Consequences
 
-- Documentation and the frontend describe the current implementation accurately.
-- Consumers should not assume the legacy uppercase-only contract is authoritative.
-- The focused contract tests are in place; explicit product ownership remains required before the API is treated as stable.
+- `ScoreCard.svelte`, `+page.svelte`, server scoring, and documentation all share one exact TypeScript contract (`ExposureResult`).
+- UI styling converts `level.toLowerCase()` strictly inside CSS class bindings while keeping the wire payload stable.

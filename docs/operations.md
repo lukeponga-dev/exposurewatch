@@ -1,74 +1,56 @@
 # Operations
 
-**Status:** Current deployed setup
-**Last updated:** 2026-10-02
+**Status:** Current container and Node runtime configuration  
+**Last updated:** 2026-12-08
 
 ## Local Development
 
-### Frontend
-
 ```bash
 npm install
-cp .env.example .env
 npm run dev
 ```
 
-The frontend uses `PUBLIC_API_BASE_URL` and `PUBLIC_EXPOSURE_CHECK_PATH`.
+Vite serves the full-stack SvelteKit app (UI, `/docs`, `/exposure/check`, `/health`) on `http://localhost:3000`.
 
-### Backend
+### Available Scripts (`package.json`)
 
-```bash
-cd server
-mvn spring-boot:run
-```
+| Script            | Command                               | Purpose                                                       |
+| ----------------- | ------------------------------------- | ------------------------------------------------------------- |
+| `npm run dev`     | `vite dev --host 0.0.0.0 --port 3000` | Start local development server on port `3000`.                |
+| `npm run build`   | `vite build`                          | Build production client assets and Node server into `build/`. |
+| `npm start`       | `node build`                          | Run the compiled `@sveltejs/adapter-node` server.             |
+| `npm run preview` | `vite preview`                        | Preview built output via Vite.                                |
+| `npm run lint`    | `prettier --check .`                  | Check formatting across the repository.                       |
+| `npm run format`  | `prettier --write .`                  | Format repository files with Prettier.                        |
 
-The API defaults to `http://localhost:8080`. Its server port is controlled by `PORT`.
-The API also exposes `/health` for a lightweight application probe.
+## Environment Configuration
 
-## Configuration
+| Variable                     | Scope                 | Default           | Purpose                                                         |
+| ---------------------------- | --------------------- | ----------------- | --------------------------------------------------------------- |
+| `PORT`                       | Server (`node build`) | `3000`            | Listen port for the production Node server (`Dockerfile`).      |
+| `PUBLIC_API_BASE_URL`        | Client                | `""` (empty)      | Optional external API origin; defaults to same-origin requests. |
+| `PUBLIC_EXPOSURE_CHECK_PATH` | Client                | `/exposure/check` | Exposure lookup endpoint path.                                  |
 
-| Variable                        | Component | Default or example                 | Purpose                                                     |
-| ------------------------------- | --------- | ---------------------------------- | ----------------------------------------------------------- |
-| `PUBLIC_API_BASE_URL`           | Frontend  | `http://localhost:8080`            | Local API origin; use the deployed API origin in production |
-| `PUBLIC_EXPOSURE_CHECK_PATH`    | Frontend  | `/exposure/check`                  | Exposure endpoint path                                      |
-| `PORT`                          | Backend   | `8080`                             | HTTP listen port                                            |
-| `EXPOSUREWATCH_FRONTEND_ORIGIN` | Backend   | `https://exposurewatch.nz` in code | Allowed production CORS origin                              |
-| `XPOSEDORNOT_BASE_URL`          | Backend   | `https://api.xposedornot.com`      | Upstream provider base URL                                  |
+## Container & Render Deployment
 
-## Deployment
-
-The frontend is deployed to Vercel at <https://exposurewatch.vercel.app>. The API is deployed to Render at <https://exposurewatch-api.onrender.com>.
-
-`render.yaml` describes the Docker-based Render web service rooted at `server`, with `/actuator/health` as the health check. The API also exposes `/health` for a lightweight application probe.
-
-For Vercel, set `PUBLIC_API_BASE_URL` to the Render API origin and redeploy because public environment variables are embedded during the frontend build. For Render, set `EXPOSUREWATCH_FRONTEND_ORIGIN` to the final Vercel origin.
-
-The API Docker image can be tested locally with:
+[`Dockerfile`](../Dockerfile) runs a two-stage `node:22-slim` build:
 
 ```bash
-cd server
-docker build -t exposurewatch-api .
-docker run --rm -p 8080:8080 exposurewatch-api
+docker build -t exposurewatch .
+docker run --rm -p 3000:3000 exposurewatch
 ```
 
-## Monitoring And Recovery
+[`render.yaml`](../render.yaml) configures a Render Docker web service named `exposurewatch` with `healthCheckPath: /health` and `PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check`.
 
-Confirmed:
+## Health & Troubleshooting
 
-- Spring Boot Actuator health is enabled.
-- Provider failures are converted to HTTP 502 responses.
-- Configuration failures are converted to HTTP 503 responses.
+- **Health check:** `GET /health` returns HTTP `200` with `{"status":"UP"}`.
+- **Upstream metadata cache:** `/exposure/check/+server.ts` caches `https://api.xposedornot.com/v1/breaches` in process memory for 1 hour (`CACHE_TTL_MS`). Restarting the Node process clears the cache.
+- **Documentation 404s:** Requests to `/docs` redirect (`307`) to `/docs/overview`; unknown slugs render `src/routes/+error.svelte` with HTTP `404`.
+- **Iframe preview fetch guard:** [`vite.config.ts`](../vite.config.ts) patches SvelteKit's client `fetcher.js` `window.fetch` assignment in a `try/catch` block so restricted preview environments where `window.fetch` is getter-only do not throw at startup.
 
-Open:
+## Open Operational Items
 
-- No documented log redaction or email retention policy.
-- No confirmed alerting, dashboard, backup, rollback, or incident owner.
-- No cache or local rate limiter protecting the provider quota.
-
-## Pre-Launch Checks
-
-- Run frontend `npm run check`, `npm run lint`, and `npm run build`.
-- Run backend Maven verification with the required Java version.
-- Verify CORS from <https://exposurewatch.vercel.app>.
-- Verify valid, invalid, empty-result, provider-error, and health-check requests.
-- Review provider limits, attribution, and permitted usage against current terms.
+- Add automated tests before treating releases as regression-tested.
+- Add explicit `502` handling, per-email hashed caching, and rate limiting for public traffic.
+- Define server log retention and redaction guidelines.

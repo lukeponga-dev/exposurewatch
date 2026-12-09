@@ -36,15 +36,26 @@
       }, true);
 
       try {
-        const boundFetch = window.fetch ? window.fetch.bind(window) : globalThis.fetch;
-        try { delete window.fetch; } catch (err) {}
+        const realFetch = window.fetch || globalThis.fetch;
+        // Force window.fetch to be an own writable property
         Object.defineProperty(window, 'fetch', {
-          value: boundFetch,
+          value: realFetch,
           writable: true,
           configurable: true,
           enumerable: true
         });
-      } catch (e) {}
+      } catch (e) {
+        try {
+          const proto = Window.prototype;
+          let cur = proto.fetch || globalThis.fetch;
+          Object.defineProperty(proto, 'fetch', {
+            get() { return cur; },
+            set(v) { cur = v; },
+            configurable: true,
+            enumerable: true
+          });
+        } catch (ex) {}
+      }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

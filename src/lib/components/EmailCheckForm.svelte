@@ -83,6 +83,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
   }
   .label {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -100,6 +102,7 @@
     font-size: 0.68rem;
     color: var(--accent, #006B73);
     font-weight: 600;
+    white-space: nowrap;
   }
   .scan-dot {
     width: 6px;
@@ -114,19 +117,19 @@
   }
   .mail-icon {
     position: absolute;
-    left: 1.15rem;
+    left: 1.05rem;
     color: var(--text-secondary, #5A5A5A);
     pointer-events: none;
     transition: color 0.15s;
   }
   input {
     width: 100%;
-    height: 52px;
-    padding: 0 1.2rem 0 3rem;
+    min-height: 50px;
+    padding: 0 1rem 0 2.85rem;
     border: 1px solid var(--border, #D7D7D5);
     border-radius: 8px;
     font-family: inherit;
-    font-size: 0.95rem;
+    font-size: 1rem;
     background: var(--surface, #FFFFFF);
     color: var(--text-primary, #2B2B2B);
     outline: none;
@@ -147,7 +150,8 @@
   }
 
   .submit-btn {
-    height: 52px;
+    min-height: 50px;
+    padding: 0.75rem 1.25rem;
     border: none;
     border-radius: 8px;
     background: var(--accent, #006B73);
@@ -159,12 +163,17 @@
     letter-spacing: -0.01em;
     transition: background-color 0.15s, transform 0.1s;
   }
+  .submit-btn:focus-visible {
+    outline: 2px solid var(--accent, #006B73);
+    outline-offset: 2px;
+  }
   .btn-text {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
+    white-space: nowrap;
   }
   .submit-btn:not(:disabled):hover {
     background: var(--accent-hover, #00848D);
@@ -193,7 +202,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
     padding-top: 0.1rem;
   }
   .privacy-hint {
@@ -212,5 +222,12 @@
     padding: 0.2rem 0.55rem;
     border-radius: 4px;
     font-weight: 600;
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    input, .mail-icon, .submit-btn, .mini-spinner {
+      transition: none;
+      animation: none;
+    }
   }
 </style>

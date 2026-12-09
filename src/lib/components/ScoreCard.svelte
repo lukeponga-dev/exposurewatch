@@ -59,18 +59,20 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 1.5rem;
-    padding: 2rem;
+    gap: 1.35rem;
+    padding: clamp(1.2rem, 3vw, 2rem);
     border: 1px solid var(--border, #D7D7D5);
     border-radius: 12px;
     background: var(--surface, #FFFFFF);
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+    min-width: 0;
   }
   .score-topline {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
   }
   .topline-left {
     display: flex;
@@ -82,6 +84,7 @@
     height: 8px;
     border-radius: 50%;
     background: var(--accent, #006B73);
+    flex-shrink: 0;
   }
   .score-card.critical .pulse-indicator,
   .score-card.high .pulse-indicator {
@@ -110,6 +113,7 @@
     letter-spacing: 0.06em;
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
+    white-space: nowrap;
   }
   .level-badge.critical,
   .level-badge.high {
@@ -135,10 +139,11 @@
     gap: 0.6rem;
   }
   .score-number {
-    font-size: clamp(3.6rem, 5vw, 4.6rem);
+    font-size: clamp(3rem, 5vw, 4.6rem);
     line-height: 0.88;
     font-weight: 800;
     letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
   }
   .score-number.critical,
   .score-number.high {
@@ -159,6 +164,7 @@
   .max-score {
     font-size: 1rem;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary, #5A5A5A);
   }
   .scale-label {
@@ -201,7 +207,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
   }
   .detail-label {
     font-family: ui-monospace, monospace;
@@ -220,5 +227,8 @@
     font-size: 0.82rem;
     line-height: 1.5;
     color: var(--text-secondary, #5A5A5A);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meter-bar { transition: none; }
   }
 </style>

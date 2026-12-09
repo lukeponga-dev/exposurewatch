@@ -1,50 +1,42 @@
-# ExposureWatch — Email Exposure Checker
+# ExposureWatch — Email Exposure Intelligence
 
-ExposureWatch is a lightweight SvelteKit 5 application that checks whether an email address has appeared in known data breaches. It communicates with the ExposureWatch Spring Boot API and displays an exposure score, risk level, and detailed breach information.
+ExposureWatch is a full-stack SvelteKit 5 application that checks whether an email address appears in known public data breaches, computes an exposure score and risk level, and renders a detailed incident timeline alongside built-in project documentation.
 
----
+## Documentation
 
-## 📖 Documentation
+- [Project Overview](docs/overview.md)
+- [Product Requirements](docs/product-requirements.md)
+- [Architecture](docs/architecture.md)
+- [API Contract](docs/api.md)
+- [Full API Reference](API-Reference.MD)
+- [Operations](docs/operations.md)
+- [Roadmap & Backlog](docs/roadmap.md)
+- [Architecture Decision Records](docs/decisions/README.md)
 
-[Project documentation](docs/overview.md)
+The repository Markdown files are also served directly in the app at `/docs`.
 
-[API Reference](API-Reference.MD)
+## Features
 
-## 🚀 Features
+- **Email Breach Lookup:** Submits an email address to `/exposure/check`, which queries XposedOrNot server-side and returns normalized breach records.
+- **Risk Scoring & Advisory:** Computes an exposure index (`0–100`), assigns a risk level (`Low`, `Medium`, `High`, or `Critical`), and surfaces tailored remediation guidance.
+- **Incident Timeline:** Displays identified breaches sorted newest-first with breach dates (`breachDate`) and exposed data classes (`dataClasses`), highlighting sensitive classes such as passwords and tokens.
+- **Built-In Documentation Portal:** Renders repository Markdown documentation at `/docs` with instant search and an auto-generated table of contents.
+- **Adaptive Calm Contrast UI:** Automatically switches between light and dark palettes based on `prefers-color-scheme` and adapts responsively across desktop, tablet, and mobile viewports.
 
-- Check if an email appears in known data breaches
-- Exposure score + risk level
-- Detailed breach list with data classes
-- Fast SvelteKit 5 frontend using runes
-- Clean API layer with typed responses
-- Vercel‑ready deployment
+## Tech Stack
 
----
+- **Framework:** SvelteKit 5 (`@sveltejs/kit`) with Svelte 5 runes (`$state`, `$props`, `$derived`)
+- **Language & Tooling:** TypeScript, Vite
+- **Server Runtime:** `@sveltejs/adapter-node` (Node.js 22)
+- **Docs Rendering:** `marked`
+- **Upstream Breach Provider:** XposedOrNot API (`https://api.xposedornot.com`)
 
-## 🧱 Tech Stack
+## How It Works
 
-### Frontend
-
-- SvelteKit 5
-- Svelte runes (`$state`, `$props`)
-- TypeScript
-- Vite
-- Deployed at: <https://exposurewatch.vercel.app>
-
-### Backend
-
-- Spring Boot API
-- JSON exposure report
-- Hosted at: <https://exposurewatch-api.onrender.com>
-
----
-
-## 🔄 How It Works
-
-1. User enters an email
-2. Frontend sends a POST request to the API
-3. API returns exposure score + breach details
-4. UI renders risk level and breach list
+1. The user enters an email address in `EmailCheckForm.svelte` and submits it.
+2. `src/lib/api/exposure.ts` (`checkExposure`) sends `POST /exposure/check` with `{ "email": "..." }`.
+3. `src/routes/exposure/check/+server.ts` validates and normalizes the email, fetches user breach details and the cached breach metadata catalog from XposedOrNot, sorts incidents newest-first, and calculates the score and risk level.
+4. `+page.svelte` renders `ScoreCard.svelte` and `BreachList.svelte` (or loading/error feedback).
 
 ### Example Request
 
@@ -59,102 +51,68 @@ ExposureWatch is a lightweight SvelteKit 5 application that checks whether an em
 ```json
 {
   "email": "you@example.com",
-  "score": 72,
-  "level": "High",
+  "score": 40,
+  "level": "Medium",
   "breaches": [
     {
-      "breachName": "Example breach",
+      "breachName": "ExampleBreach",
+      "breachDate": "2024-06-01T00:00:00+00:00",
       "dataClasses": ["Email addresses", "Passwords"]
     }
   ]
 }
 ```
 
----
-
-## 🧪 Local Development
+## Local Development
 
 ```bash
 npm install
-cp .env.example .env
 npm run dev
 ```
 
-### Required Environment Variables
+The development server runs on `http://localhost:3000`.
+
+### Optional Environment Variables
+
+By default, the client posts to the built-in SvelteKit route `/exposure/check` on the same origin. You can override the target API with:
 
 ```env
-PUBLIC_API_BASE_URL=http://localhost:8080
+PUBLIC_API_BASE_URL=
 PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check
 ```
 
-Use the deployed API origin for production builds.
+## Build & Deployment
 
-## 🚀 Deployment
-
-**Current production deployment:** verified 2026-10-02.
-
-- Frontend: <https://exposurewatch.vercel.app>
-- API: <https://exposurewatch-api.onrender.com>
-- API health: <https://exposurewatch-api.onrender.com/actuator/health>
-
-The frontend is deployed to Vercel and the Spring Boot API is deployed to Render.
-The Render service is defined in [`render.yaml`](render.yaml) and builds from `server/Dockerfile`.
-
-Configure these Vercel production variables:
-
-```env
-PUBLIC_API_BASE_URL=https://exposurewatch-api.onrender.com
-PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check
-```
-
-Configure this Render variable with the final Vercel origin:
-
-```env
-EXPOSUREWATCH_FRONTEND_ORIGIN=https://exposurewatch.vercel.app
-```
-
-Deploy the frontend with:
+Build the production Node server and run it locally:
 
 ```bash
-vercel --prod
+npm run build
+PORT=3000 node build
 ```
 
-Deploy the API with the Render Blueprint from `render.yaml`. The API health check is
-`/actuator/health`; the lightweight probe is `/health`.
+Docker deployment is configured in [`Dockerfile`](Dockerfile) (Node 22 slim, port `3000`) and Render service configuration is defined in [`render.yaml`](render.yaml) with health check path `/health`.
 
-To test the API container locally:
-
-```bash
-cd server
-docker build -t exposurewatch-api .
-docker run --rm -p 8080:8080 exposurewatch-api
-```
-
-Use a different host port, such as `18080:8080`, if local Java is already using port 8080.
-
-If your API uses different routes or JSON shapes, update:
-
-- `src/lib/api/exposure.ts`
-- `src/lib/types/exposure.ts`
-
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```text
 src/
+ ├─ app.html                         # HTML shell & extension error guard
  ├─ lib/
- │   ├─ api/exposure.ts      # API client
- │   └─ types/exposure.ts    # Type definitions
- ├─ routes/
- │   └─ +page.svelte         # Main UI
- └─ components/
-     ├─ EmailInput.svelte
-     └─ ExposureResult.svelte
+ │   ├─ api/exposure.ts              # Frontend API client (checkExposure)
+ │   ├─ components/
+ │   │   ├─ BreachList.svelte        # Incident timeline & sensitive data indicators
+ │   │   ├─ EmailCheckForm.svelte    # Email submission form
+ │   │   └─ ScoreCard.svelte         # Risk index meter & level summary
+ │   ├─ docs.ts                      # Markdown loader & TOC builder
+ │   └─ types/exposure.ts            # Shared TypeScript contracts
+ └─ routes/
+     ├─ +error.svelte                # Styled 404 / error boundary page
+     ├─ +page.svelte                 # Main exposure lookup interface
+     ├─ docs/                        # Built-in documentation viewer (/docs)
+     ├─ exposure/check/+server.ts    # Server-side XposedOrNot proxy & scoring
+     └─ health/+server.ts            # Health probe endpoint (GET /health)
 ```
 
----
-
-## 📜 License
+## License
 
 MIT

@@ -1,59 +1,51 @@
 # Product Requirements
 
-**Status:** Proposed MVP definition grounded in the current implementation  
+**Status:** Current MVP baseline grounded in repository implementation  
 **Audience:** Product and engineering  
-**Last updated:** 2026-10-01
+**Last updated:** 2026-12-08
 
 ## Problem
 
-People need a quick, understandable way to learn whether an email address appears in known breach data and what exposure indicators contributed to the result.
+People need a fast, readable way to check whether an email address appears in known public data breaches, see when those breaches occurred, and understand which exposed data classes affect their risk level without interpreting raw provider payloads.
 
 ## Users
 
-| User                           | Need                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| Individual checking an address | Submit an email and understand the result without interpreting raw provider data          |
-| Contributor                    | Run the frontend and API locally and understand the service boundaries                    |
-| Operator                       | Configure the provider, expose a health check, and understand rate and availability risks |
-
-## Goals
-
-- Provide a single email exposure check workflow.
-- Return a stable, small response contract suitable for the frontend.
-- Explain the result with a score, level, breach names, and exposed data classes when available.
-- Keep provider credentials and provider calls on the server side.
+| User                           | Need                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Individual checking an address | Submit an email and get an immediate, clear risk assessment, breach dates, and affected data classes.        |
+| Contributor                    | Run the unified SvelteKit app locally, read in-app docs at `/docs`, and maintain typed API/UI contracts.     |
+| Operator                       | Deploy the container on port `3000`, monitor `/health`, and manage upstream provider reliability and quotas. |
 
 ## Functional Requirements
 
-| ID     | Requirement                                      | Acceptance criteria                                                                                  | Status    |
-| ------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | --------- |
-| FR-001 | Accept an email address from the frontend.       | A non-empty valid email can be submitted from the form and is sent as JSON.                          | Confirmed |
-| FR-002 | Check the address against the breach provider.   | The API normalizes the address, calls the provider, and maps detailed or name-only breach responses. | Confirmed |
-| FR-003 | Return an explainable result.                    | The response includes `email`, `score`, `level`, and `breaches`.                                     | Confirmed |
-| FR-004 | Show useful UI states.                           | The frontend shows loading, failure, score, and known-breach or empty-result states.                 | Confirmed |
-| FR-005 | Expose service health.                           | `GET /actuator/health` is available for deployment health checks.                                    | Confirmed |
-| FR-006 | Protect the provider dependency at public scale. | Add caching and application-level throttling before meaningful public traffic.                       | Proposed  |
-| FR-007 | Align frontend types and API contract.           | One documented level vocabulary and response shape are used by source, docs, and examples.           | Open      |
+| ID     | Requirement                                      | Acceptance Criteria                                                                                                                | Status    |
+| ------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| FR-001 | Submit an email address from the web UI.         | Entering a valid email in `EmailCheckForm.svelte` invokes `checkExposure` and shows loading/result/error feedback.                 | Confirmed |
+| FR-002 | Normalize and validate input server-side.        | `POST /exposure/check` accepts JSON or form-encoded payloads, trims and lowercases `email`, and returns HTTP `400` if invalid.     | Confirmed |
+| FR-003 | Enrich breaches with dates and data classes.     | Server merges XposedOrNot user breach results with cached `/v1/breaches` metadata and sorts newest-first.                          | Confirmed |
+| FR-004 | Compute an explainable score and severity level. | Score equals `min(100, breaches.length * 20)` with levels `Low`, `Medium`, `High`, and `Critical`, paired with an advisory banner. | Confirmed |
+| FR-005 | Serve repository documentation inside the app.   | `/docs` renders repository Markdown files with search, navigation, and responsive tables.                                          | Confirmed |
+| FR-006 | Expose a container health endpoint.              | `GET /health` returns HTTP `200` with `{"status":"UP"}`.                                                                           | Confirmed |
+| FR-007 | Explicitly surface upstream provider outages.    | Non-404 XposedOrNot failures return a controlled non-2xx error (`502`) instead of falling back to an empty `score: 0` report.      | Proposed  |
+| FR-008 | Protect upstream quotas under public traffic.    | Add short-lived hashed email caching and application-level rate limiting.                                                          | Proposed  |
 
 ## Non-Functional Requirements
 
-| ID      | Requirement                                                   | Acceptance criteria                                                                                  | Status                      |
-| ------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------- |
-| NFR-001 | Keep provider access server-side.                             | Browser code calls ExposureWatch, not the provider directly.                                         | Confirmed                   |
-| NFR-002 | Return controlled provider and validation errors.             | Invalid requests return 400; provider failures return a non-2xx response with a problem detail.      | Confirmed for JSON requests |
-| NFR-003 | Make local setup repeatable.                                  | README instructions identify frontend and backend commands and required environment values.          | Partially confirmed         |
-| NFR-004 | Avoid claiming stronger privacy or security than implemented. | Privacy, retention, abuse prevention, and compliance behavior are documented as open until verified. | Proposed                    |
+| ID      | Requirement                          | Acceptance Criteria                                                                                                                       | Status    |
+| ------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| NFR-001 | Keep provider calls server-side.     | Browser code only calls `/exposure/check`, never `api.xposedornot.com` directly.                                                          | Confirmed |
+| NFR-002 | Adapt to user theme and screen size. | UI switches light/dark via `prefers-color-scheme` and adapts cleanly across desktop, tablet, and mobile viewports.                        | Confirmed |
+| NFR-003 | Do not overstate privacy guarantees. | Queries are not persisted by ExposureWatch; upstream handling and server logs remain explicitly documented as operational considerations. | Confirmed |
+| NFR-004 | Add automated test coverage.         | Unit/integration tests cover normalization, sorting, scoring, and component states without live network calls.                            | Proposed  |
 
-## Out Of Scope For The MVP
+## Out Of Scope
 
-- User accounts, saved scan history, or notifications
-- A proprietary breach database
-- A richer risk model beyond the current breach-count score
-- High-volume or commercial provider usage without a terms and quota review
+- User accounts, saved scan history, or email breach alerts
+- Maintaining a proprietary breach dataset
+- Authenticated enterprise multi-tenant dashboards
 
 ## Open Questions
 
-1. Should the public response use title-case levels (`Low`, `Medium`, `High`, `Critical`) or the frontend's uppercase union?
-2. What retention and logging policy applies to submitted email addresses?
-3. What production frontend origin and API hostname are authoritative?
-4. What provider attribution is required by the current XposedOrNot terms?
+1. Should non-404 upstream errors from XposedOrNot fail closed with HTTP `502` rather than returning an empty breach list?
+2. What short-lived cache TTL and rate limit per IP/email should be applied before scaling public traffic?
+3. What attribution notice is required by XposedOrNot terms of use?
