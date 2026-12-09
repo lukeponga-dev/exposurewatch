@@ -85,11 +85,15 @@ export const POST: RequestHandler = async ({ request }) => {
 
   const normalizedEmail = email.trim().toLowerCase();
   const breaches: BreachRecord[] = [];
+  let pastes: any[] = [];
 
   try {
-    const [metadataMap, upstreamRes] = await Promise.all([
+    const [metadataMap, upstreamRes, pasteRes] = await Promise.all([
       getBreachMetadata(),
       fetch(`https://api.xposedornot.com/v1/check-email/${encodeURIComponent(normalizedEmail)}?details=true`, {
+        headers: { 'User-Agent': 'ExposureWatch/1.0' }
+      }),
+      fetch(`https://api.xposedornot.com/v1/paste-account/${encodeURIComponent(normalizedEmail)}`, {
         headers: { 'User-Agent': 'ExposureWatch/1.0' }
       })
     ]);
@@ -147,6 +151,21 @@ export const POST: RequestHandler = async ({ request }) => {
     } else if (upstreamRes.status !== 404) {
       console.warn(`XposedOrNot returned status ${upstreamRes.status}`);
     }
+
+    if (pasteRes.ok) {
+      const pasteData = await pasteRes.json();
+      if (pasteData && !pasteData.Error) {
+        const rawPastes = pasteData.pastes || pasteData.Paste || [];
+        if (Array.isArray(rawPastes)) {
+          pastes = rawPastes.map((p: any) => ({
+            source: p.Source || p.source || p.site || 'Pastebin',
+            date: p.Date || p.date || p.DateTime || undefined,
+            id: p.Id || p.id || p.ID || undefined,
+            title: p.Title || p.title || undefined
+          }));
+        }
+      }
+    }
   } catch (err) {
     console.warn('Failed to reach XposedOrNot API:', err);
   }
@@ -161,7 +180,7 @@ export const POST: RequestHandler = async ({ request }) => {
     return a.breachName.localeCompare(b.breachName);
   });
 
-  const score = Math.min(100, breaches.length * 20);
+  const score = Math.min(100, (breaches.length * 20) + (pastes.length * 5));
   let level = 'Low';
   if (score > 75) level = 'Critical';
   else if (score > 50) level = 'High';
@@ -171,6 +190,7 @@ export const POST: RequestHandler = async ({ request }) => {
     email: normalizedEmail,
     score,
     level,
-    breaches
+    breaches,
+    pastes
   });
 };

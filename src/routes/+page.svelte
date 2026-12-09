@@ -1,7 +1,7 @@
 <script lang="ts">
   import EmailCheckForm from "$lib/components/EmailCheckForm.svelte";
   import ScoreCard from "$lib/components/ScoreCard.svelte";
-  import BreachList from "$lib/components/BreachList.svelte";
+  import DetailedExposureReport from "$lib/components/DetailedExposureReport.svelte";
   import { checkExposure } from "$lib/api/exposure";
   import type { ExposureResult } from "$lib/types/exposure";
 
@@ -144,7 +144,7 @@
 
         <div class="result-grid">
           <ScoreCard score={result.score} level={result.level} />
-          <BreachList breaches={result.breaches} />
+          <DetailedExposureReport breaches={result.breaches} pastes={result.pastes} />
         </div>
       </section>
     {/if}
