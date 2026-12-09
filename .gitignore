@@ -10,3 +10,5 @@ server/.m2repo/
 .DS_Store
 .vercel
 .env*
+bun.lock
+

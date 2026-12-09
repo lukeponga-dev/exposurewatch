@@ -7,10 +7,11 @@
 
 ## 1. Frontend API Wrappers
 
-Implemented in [`src/lib/api/exposure.ts`](src/lib/api/exposure.ts). Requests target `{PUBLIC_API_BASE_URL}{PUBLIC_EXPOSURE_CHECK_PATH}` (defaulting to same-origin `POST /exposure/check`):
+Implemented in [`src/lib/api/exposure.ts`](src/lib/api/exposure.ts). Lookup requests target `{PUBLIC_API_BASE_URL}{PUBLIC_EXPOSURE_CHECK_PATH}` (defaulting to same-origin `POST /exposure/check`):
 
 - `checkExposure(email: string): Promise<ExposureResult>` — sends `{ email, action: "email" }`
-- `checkDomain(domain: string): Promise<{ domain: string; isExposed: boolean; breaches: Breach[] }>` — sends `{ domain, action: "domain" }`
+- `checkDomain(domain: string): Promise<DomainLookupResult>` — sends `{ domain, action: "domain" }`
+- `checkSystemStatus()` — checks `GET /health` latency and `GET /api/status` upstream telemetry
 
 ## 2. Shared Types (`src/lib/types/exposure.ts`)
 
@@ -56,6 +57,28 @@ export interface ExposureResult {
   pastes?: PasteLeak[];
   analytics?: BreachMetrics | null;
 }
+
+export interface DomainLookupResult {
+  domain: string;
+  isExposed: boolean;
+  breaches: Breach[];
+}
+
+export interface EndpointCheck {
+  method: "GET" | "POST";
+  path: string;
+  description: string;
+  operational: boolean;
+}
+
+export interface SystemStatusReport {
+  checkedAt: string;
+  healthOk: boolean;
+  upstreamOk: boolean;
+  upstreamLatencyMs: number | null;
+  upstreamStatusCode: number | null;
+  endpoints: EndpointCheck[];
+}
 ```
 
 ## 3. Sequence & Deployment Diagrams
@@ -69,7 +92,7 @@ sequenceDiagram
     participant F as EmailCheckForm.svelte
     participant API as checkExposure (exposure.ts)
     participant S as /exposure/check/+server.ts
-    participant L as xposedOrNot.ts
+    participant L as xposedOrNot.ts + scoring.ts
     participant X as XposedOrNot API
 
     U->>F: Enter email & submit
@@ -82,10 +105,10 @@ sequenceDiagram
     L->>X: GET /v1/breach-analytics?email={email}
     L->>X: GET /v1/breaches (1h metadata cache)
     X-->>L: Breach records, pastes & analytics
-    L-->>S: EmailExposureResult (15m cache)
+    L-->>S: ExposureResult (15m TtlCache)
     S-->>API: ExposureResult JSON
     API-->>P: Resolved ExposureResult
-    P-->>U: Render ScoreCard & DetailedExposureReport
+    P-->>U: Render ScoreCard & BreachReport
 ```
 
 ### Unified Runtime Deployment
@@ -96,6 +119,6 @@ flowchart LR
     S(SvelteKit Node Server<br/>Docker · Port 3000)
     X(XposedOrNot API<br/>api.xposedornot.com)
 
-    U -->|UI + /exposure/check| S
-    S -->|Rate-limited lookup + 15m/1h cache| X
+    U -->|UI + /exposure/check + /api/status| S
+    S -->|Rate-limited lookup + 15m/1h TtlCache| X
 ```

@@ -108,7 +108,7 @@ Strips protocol prefixes, `www.`, and trailing paths before querying `GET /v1/br
 
 ## `GET /health`
 
-Lightweight liveness probe configured in `render.yaml` and checked on `/status`:
+Lightweight liveness probe configured in `render.yaml`:
 
 ```json
 {
@@ -116,9 +116,13 @@ Lightweight liveness probe configured in `render.yaml` and checked on `/status`:
 }
 ```
 
+## `GET /api/status`
+
+Server-side telemetry probe implemented in [`src/routes/api/status/+server.ts`](../src/routes/api/status/+server.ts). Checks upstream XposedOrNot reachability and latency alongside internal route operational status (`SystemStatusReport`).
+
 ## Frontend Client Integration
 
-`checkExposure(email)` and `checkDomain(domain)` in [`src/lib/api/exposure.ts`](../src/lib/api/exposure.ts) resolve the request URL from:
+`checkExposure(email)`, `checkDomain(domain)`, and `checkSystemStatus()` in [`src/lib/api/exposure.ts`](../src/lib/api/exposure.ts) resolve lookup URLs from:
 
 ```env
 PUBLIC_API_BASE_URL=
@@ -129,4 +133,4 @@ When `PUBLIC_API_BASE_URL` is unset, requests go directly to `/exposure/check` o
 
 ## Source Of Truth
 
-[`src/routes/exposure/check/+server.ts`](../src/routes/exposure/check/+server.ts), [`src/lib/server/xposedOrNot.ts`](../src/lib/server/xposedOrNot.ts), and [`src/lib/types/exposure.ts`](../src/lib/types/exposure.ts) are authoritative for the wire contract. See [`API-Reference.MD`](../API-Reference.MD) for TypeScript types and sequence diagrams.
+[`src/routes/exposure/check/+server.ts`](../src/routes/exposure/check/+server.ts), [`src/lib/server/xposedOrNot.ts`](../src/lib/server/xposedOrNot.ts), [`src/lib/server/scoring.ts`](../src/lib/server/scoring.ts), and [`src/lib/types/exposure.ts`](../src/lib/types/exposure.ts) are authoritative for the wire contract. See [`API-Reference.MD`](../API-Reference.MD) for TypeScript types and sequence diagrams.

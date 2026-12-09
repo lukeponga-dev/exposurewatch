@@ -39,3 +39,25 @@ export interface ExposureResult {
   pastes?: PasteLeak[];
   analytics?: BreachMetrics | null;
 }
+
+export interface DomainLookupResult {
+  domain: string;
+  isExposed: boolean;
+  breaches: Breach[];
+}
+
+export interface EndpointCheck {
+  method: "GET" | "POST";
+  path: string;
+  description: string;
+  operational: boolean;
+}
+
+export interface SystemStatusReport {
+  checkedAt: string;
+  healthOk: boolean;
+  upstreamOk: boolean;
+  upstreamLatencyMs: number | null;
+  upstreamStatusCode: number | null;
+  endpoints: EndpointCheck[];
+}

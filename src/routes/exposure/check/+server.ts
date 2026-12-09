@@ -1,63 +1,44 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import {
+  isValidEmail,
+  normalizeDomain,
+  normalizeEmail,
+} from "$lib/server/scoring";
+import {
   checkEmailWithCache,
+  mapDomainBreachesToReport,
   searchDomainBreaches,
 } from "$lib/server/xposedOrNot";
 
+interface ExposureRequestBody {
+  action?: "email" | "domain";
+  email?: string;
+  domain?: string;
+}
+
 export const POST: RequestHandler = async ({ request }) => {
-  let body: any = {};
+  let body: ExposureRequestBody;
   try {
-    body = await request.json();
+    body = (await request.json()) as ExposureRequestBody;
   } catch {
     return json({ detail: "Invalid JSON body" }, { status: 400 });
   }
 
-  const action = body.action || "email";
+  const action = body?.action ?? "email";
 
   if (action === "domain") {
-    const domain = (body.domain || "").trim().toLowerCase();
-    if (!domain) {
+    const cleanedDomain = normalizeDomain(body.domain ?? "");
+    if (!cleanedDomain) {
       return json(
-        { detail: "Domain is required for domain monitoring" },
+        { detail: "Domain is required for domain lookup" },
         { status: 400 },
       );
     }
 
     try {
-      const cleanedDomain = domain
-        .replace(/^https?:\/\//, "")
-        .replace(/^www\./, "")
-        .replace(/\/.*$/, "");
       const publicBreaches = await searchDomainBreaches(cleanedDomain);
-      const breaches = publicBreaches
-        .map((b) => ({
-          breachName: b["Breach ID"],
-          breachDate: b["Breached Date"] || undefined,
-          dataClasses:
-            typeof b["Exposed Data"] === "string"
-              ? b["Exposed Data"]
-                  .split(/[;,]/)
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-              : [],
-          description: b["Exposure Description"] || undefined,
-          industry: b["Industry"] || undefined,
-          passwordRisk: b["Password Risk"] || undefined,
-          recordsCount: b["Exposed Records"] || undefined,
-        }))
-        .sort((a, b) => {
-          if (a.breachDate && b.breachDate) {
-            return (
-              new Date(b.breachDate).getTime() -
-              new Date(a.breachDate).getTime()
-            );
-          }
-          if (a.breachDate) return -1;
-          if (b.breachDate) return 1;
-          return a.breachName.localeCompare(b.breachName);
-        });
-
+      const breaches = mapDomainBreachesToReport(publicBreaches);
       return json({
         domain: cleanedDomain,
         isExposed: breaches.length > 0,
@@ -65,15 +46,16 @@ export const POST: RequestHandler = async ({ request }) => {
       });
     } catch (err) {
       return json(
-        { detail: "Domain monitoring query failed" },
+        {
+          detail: err instanceof Error ? err.message : "Domain lookup failed",
+        },
         { status: 500 },
       );
     }
   }
 
-  // Default action: Email exposure check (cached)
-  const email = (body.email || "").trim().toLowerCase();
-  if (!email || !email.includes("@")) {
+  const email = normalizeEmail(body.email ?? "");
+  if (!isValidEmail(email)) {
     return json(
       { detail: "A valid email address is required" },
       { status: 400 },

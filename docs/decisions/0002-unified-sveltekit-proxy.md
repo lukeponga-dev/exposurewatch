@@ -18,7 +18,7 @@ Run ExposureWatch as a unified full-stack SvelteKit 5 application using `@svelte
 ## Alternatives Considered
 
 - **Maintain separate Spring Boot and SvelteKit deployments:** Increases deployment overhead and CORS complexity for a stateless lookup proxy.
-- **Direct browser calls to XposedOrNot:** Exposes upstream integration logic to clients and prevents server-side caching (used only as a lightweight `GET /v1/breaches` reachability check on `/status`).
+- **Direct browser calls to XposedOrNot:** Exposes upstream integration logic to clients and prevents server-side caching.
 
 ## Consequences
 

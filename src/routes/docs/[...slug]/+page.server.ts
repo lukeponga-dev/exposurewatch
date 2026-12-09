@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { documents, groups, renderDocument } from "$lib/docs";
+import { documents, groups, renderDocument } from "$lib/docs/markdown";
 
 export function load({ params }: { params: { slug: string } }) {
   const document = documents.find((item) => item.slug === params.slug);

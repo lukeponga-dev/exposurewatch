@@ -33,12 +33,12 @@ Users and security teams need a clear, readable way to check whether an email ad
 
 ## Non-Functional Requirements
 
-| ID      | Requirement                          | Acceptance Criteria                                                                                                                | Status    |
-| ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| NFR-001 | Keep lookup data flows server-side.  | Email and domain queries go strictly through `/exposure/check`; only `/status` runs a read-only `/v1/breaches` reachability probe. | Confirmed |
-| NFR-002 | Adapt to user theme and screen size. | UI switches light/dark via `prefers-color-scheme` and adapts cleanly across desktop, tablet, and mobile viewports.                 | Confirmed |
-| NFR-003 | Do not overstate privacy guarantees. | Queries are cached only in transient process memory (15m TTL) and not persisted; upstream handling remains documented.             | Confirmed |
-| NFR-004 | Add automated test coverage.         | Unit/integration tests cover normalization, sorting, scoring, and component states without live network calls.                     | Proposed  |
+| ID      | Requirement                          | Acceptance Criteria                                                                                                    | Status    |
+| ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | --------- |
+| NFR-001 | Keep provider calls server-side.     | Browser code calls `/exposure/check` and `/api/status` only, never `api.xposedornot.com` directly.                     | Confirmed |
+| NFR-002 | Adapt to user theme and screen size. | UI switches light/dark via `prefers-color-scheme` and adapts cleanly across desktop, tablet, and mobile viewports.     | Confirmed |
+| NFR-003 | Do not overstate privacy guarantees. | Queries are cached only in transient process memory (15m TTL) and not persisted; upstream handling remains documented. | Confirmed |
+| NFR-004 | Add automated test coverage.         | Unit/integration tests cover normalization, sorting, scoring, and component states without live network calls.         | Proposed  |
 
 ## Out Of Scope
 

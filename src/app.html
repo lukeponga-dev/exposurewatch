@@ -4,8 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>ExposureWatch — Data Breach &amp; Exposure Scanner</title>
+    <meta
+      name="description"
+      content="Check email addresses and corporate domains against verified public data breaches."
+    />
+    <meta property="og:title" content="ExposureWatch" />
+    <meta
+      property="og:description"
+      content="Check email addresses and corporate domains against verified public data breaches."
+    />
     <script>
-      // Intercept and swallow external extension cross-origin errors in iframe preview
+      // Guard iframe preview hosts where extensions or getter-only fetch can throw
       window.addEventListener(
         "error",
         function (event) {
@@ -44,7 +55,6 @@
 
       try {
         const realFetch = window.fetch || globalThis.fetch;
-        // Force window.fetch to be an own writable property
         Object.defineProperty(window, "fetch", {
           value: realFetch,
           writable: true,
@@ -68,12 +78,6 @@
         } catch (ex) {}
       }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

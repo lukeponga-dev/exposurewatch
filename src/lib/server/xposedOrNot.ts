@@ -1,42 +1,17 @@
-export interface BreachDetail {
-  breachName: string;
-  breachDate?: string;
-  dataClasses: string[];
-  description?: string;
-  industry?: string;
-  passwordRisk?: string;
-  recordsCount?: number;
-}
-
-export interface PasteLeak {
-  source?: string;
-  date?: string;
-  id?: string;
-  title?: string;
-}
-
-export interface BreachMetrics {
-  passwords_strength?: Array<{
-    EasyToCrack: number;
-    PlainText: number;
-    StrongHash: number;
-    Unknown: number;
-  }>;
-  risk?: Array<{
-    risk_label: string;
-    risk_score: number;
-  }>;
-  yearwise_details?: Array<Record<string, number>>;
-}
-
-export interface EmailExposureResult {
-  email: string;
-  score: number;
-  level: "Low" | "Medium" | "High" | "Critical";
-  breaches: BreachDetail[];
-  pastes?: PasteLeak[];
-  analytics?: BreachMetrics | null;
-}
+import type {
+  Breach,
+  BreachMetrics,
+  ExposureResult,
+  PasteLeak,
+} from "$lib/types/exposure";
+import { TtlCache } from "./cache";
+import {
+  calculateExposureScore,
+  normalizeDomain,
+  normalizeEmail,
+  sortBreachesNewestFirst,
+  splitDataClasses,
+} from "./scoring";
 
 export interface PublicDomainBreach {
   "Breach ID": string;
@@ -53,81 +28,132 @@ export interface PublicDomainBreach {
   Verified: string;
 }
 
-const BASE_URL = "https://api.xposedornot.com/v1";
+interface BreachMetadata {
+  breachedDate?: string;
+  exposedData: string[];
+  description?: string;
+  industry?: string;
+  passwordRisk?: string;
+  recordsCount?: number;
+}
 
-const cache = new Map<string, { data: EmailExposureResult; expires: number }>();
-const domainCache = new Map<
-  string,
-  { data: PublicDomainBreach[]; expires: number }
->();
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15-minute TTL
+type RawRecord = Record<string, unknown>;
+
+const BASE_URL = "https://api.xposedornot.com/v1";
+const USER_AGENT = "ExposureWatch/2.0";
+const LOOKUP_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const METADATA_TTL_MS = 60 * 60 * 1000; // 1 hour
+const MIN_REQUEST_INTERVAL_MS = 1050;
+
+const emailCache = new TtlCache<ExposureResult>(LOOKUP_TTL_MS);
+const domainCache = new TtlCache<PublicDomainBreach[]>(LOOKUP_TTL_MS);
+const metadataCache = new TtlCache<Map<string, BreachMetadata>>(
+  METADATA_TTL_MS,
+);
 
 let lastRequestTime = 0;
+
 async function rateLimitedFetch(
   url: string,
   init?: RequestInit,
 ): Promise<Response> {
   const now = Date.now();
   const elapsed = now - lastRequestTime;
-  if (elapsed < 1050) {
-    await new Promise((resolve) => setTimeout(resolve, 1050 - elapsed));
+  if (elapsed < MIN_REQUEST_INTERVAL_MS) {
+    await new Promise((resolve) =>
+      setTimeout(resolve, MIN_REQUEST_INTERVAL_MS - elapsed),
+    );
   }
   lastRequestTime = Date.now();
-  return fetch(url, init);
+
+  return fetch(url, {
+    ...init,
+    headers: {
+      "User-Agent": USER_AGENT,
+      ...init?.headers,
+    },
+  });
 }
 
-function normalizeDomainBreach(
-  rawItem: Record<string, any>,
-): PublicDomainBreach {
-  const rawExposed = rawItem["Exposed Data"] ?? rawItem.exposedData;
-  const exposedDataStr = Array.isArray(rawExposed)
-    ? rawExposed.join("; ")
-    : typeof rawExposed === "string"
-      ? rawExposed
-      : "";
+function pickString(record: RawRecord, ...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === "string" && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return undefined;
+}
+
+function pickNumber(record: RawRecord, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === "number" && Number.isFinite(val)) return val;
+    if (typeof val === "string" && val.trim() !== "") {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return undefined;
+}
+
+function normalizeDomainBreach(rawItem: RawRecord): PublicDomainBreach {
+  const exposedData = splitDataClasses(
+    rawItem["Exposed Data"] ?? rawItem.exposedData,
+  );
 
   return {
-    "Breach ID": String(
-      rawItem["Breach ID"] ??
-        rawItem.breachID ??
-        rawItem.name ??
-        rawItem.Breach ??
-        "",
-    ),
-    "Breached Date": String(
-      rawItem["Breached Date"] ??
-        rawItem.breachedDate ??
-        rawItem.addedDate ??
-        rawItem.xposed_date ??
-        "",
-    ),
-    Domain: String(rawItem.Domain ?? rawItem.domain ?? ""),
-    "Exposed Data": exposedDataStr,
-    "Exposed Records": Number(
-      rawItem["Exposed Records"] ??
-        rawItem.exposedRecords ??
-        rawItem.xposed_records ??
-        0,
-    ),
-    "Exposure Description": String(
-      rawItem["Exposure Description"] ??
-        rawItem.exposureDescription ??
-        rawItem.details ??
-        rawItem.description ??
-        "",
-    ),
-    Industry: String(rawItem.Industry ?? rawItem.industry ?? ""),
-    Logo: String(rawItem.Logo ?? rawItem.logo ?? ""),
-    "Password Risk": String(
-      rawItem["Password Risk"] ??
-        rawItem.passwordRisk ??
-        rawItem.password_risk ??
-        "",
-    ),
-    Searchable: String(rawItem.Searchable ?? rawItem.searchable ?? ""),
-    Sensitive: String(rawItem.Sensitive ?? rawItem.sensitive ?? ""),
-    Verified: String(rawItem.Verified ?? rawItem.verified ?? ""),
+    "Breach ID":
+      pickString(rawItem, "Breach ID", "breachID", "name", "Breach") ?? "",
+    "Breached Date":
+      pickString(
+        rawItem,
+        "Breached Date",
+        "breachedDate",
+        "addedDate",
+        "xposed_date",
+      ) ?? "",
+    Domain: pickString(rawItem, "Domain", "domain") ?? "",
+    "Exposed Data": exposedData.join("; "),
+    "Exposed Records":
+      pickNumber(
+        rawItem,
+        "Exposed Records",
+        "exposedRecords",
+        "xposed_records",
+      ) ?? 0,
+    "Exposure Description":
+      pickString(
+        rawItem,
+        "Exposure Description",
+        "exposureDescription",
+        "details",
+        "description",
+      ) ?? "",
+    Industry: pickString(rawItem, "Industry", "industry") ?? "",
+    Logo: pickString(rawItem, "Logo", "logo") ?? "",
+    "Password Risk":
+      pickString(rawItem, "Password Risk", "passwordRisk", "password_risk") ??
+      "",
+    Searchable: pickString(rawItem, "Searchable", "searchable") ?? "",
+    Sensitive: pickString(rawItem, "Sensitive", "sensitive") ?? "",
+    Verified: pickString(rawItem, "Verified", "verified") ?? "",
   };
+}
+
+function extractBreachesArray(payload: RawRecord): RawRecord[] {
+  const candidate =
+    payload["Exposed Breaches"] ??
+    payload.ExposedBreaches ??
+    payload.exposedBreaches ??
+    payload.Breaches ??
+    payload.breaches;
+
+  return Array.isArray(candidate)
+    ? candidate.filter(
+        (item): item is RawRecord => typeof item === "object" && item !== null,
+      )
+    : [];
 }
 
 /**
@@ -136,30 +162,18 @@ function normalizeDomainBreach(
 export async function searchDomainBreaches(
   domain: string,
 ): Promise<PublicDomainBreach[]> {
-  const cleaned = domain
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/.*$/, "");
+  const cleaned = normalizeDomain(domain);
+  if (!cleaned) return [];
 
-  if (!cleaned) {
-    return [];
-  }
-
-  const now = Date.now();
   const cached = domainCache.get(cleaned);
-  if (cached && cached.expires > now) {
-    return cached.data;
-  }
+  if (cached) return cached;
 
   const res = await rateLimitedFetch(
     `${BASE_URL}/breaches?domain=${encodeURIComponent(cleaned)}`,
-    { headers: { "User-Agent": "ExposureWatch/2.0" } },
   );
 
   if (res.status === 404) {
-    domainCache.set(cleaned, { data: [], expires: now + CACHE_TTL_MS });
+    domainCache.set(cleaned, []);
     return [];
   }
 
@@ -167,104 +181,90 @@ export async function searchDomainBreaches(
     throw new Error(`Domain lookup failed (${res.status})`);
   }
 
-  const raw: Record<string, any> = await res.json();
+  const raw = (await res.json()) as RawRecord;
+  const normalized = extractBreachesArray(raw).map(normalizeDomainBreach);
 
-  // Handle spaced, PascalCase, and camelCase wrapper keys safely
-  const rawList =
-    raw["Exposed Breaches"] ??
-    raw.ExposedBreaches ??
-    raw.exposedBreaches ??
-    raw.Breaches ??
-    [];
-
-  if (!Array.isArray(rawList)) {
-    domainCache.set(cleaned, { data: [], expires: now + CACHE_TTL_MS });
-    return [];
-  }
-
-  const normalized = rawList.map((item) => normalizeDomainBreach(item));
-
-  // Safeguard filter in case the CDN cache returns the full breach catalog
+  // Safeguard filter in case edge caching returns the full catalog
   const filtered = normalized.filter(
-    (item) => item.Domain.toLowerCase().replace(/^www\./, "") === cleaned,
+    (item) => normalizeDomain(item.Domain) === cleaned,
   );
 
-  domainCache.set(cleaned, { data: filtered, expires: now + CACHE_TTL_MS });
+  domainCache.set(cleaned, filtered);
   return filtered;
 }
 
-let breachMetadataCache: Map<string, any> | null = null;
-let lastCacheFetch = 0;
-const METADATA_TTL_MS = 60 * 60 * 1000; // 1 hour
+export function mapDomainBreachesToReport(
+  records: PublicDomainBreach[],
+): Breach[] {
+  const mapped: Breach[] = records.map((b) => ({
+    breachName: b["Breach ID"],
+    breachDate: b["Breached Date"] || undefined,
+    dataClasses: splitDataClasses(b["Exposed Data"]),
+    description: b["Exposure Description"] || undefined,
+    industry: b.Industry || undefined,
+    passwordRisk: b["Password Risk"] || undefined,
+    recordsCount: b["Exposed Records"] || undefined,
+  }));
 
-async function getBreachMetadata(): Promise<Map<string, any>> {
-  const now = Date.now();
-  if (breachMetadataCache && now - lastCacheFetch < METADATA_TTL_MS) {
-    return breachMetadataCache;
-  }
+  return sortBreachesNewestFirst(mapped);
+}
+
+async function getBreachMetadata(): Promise<Map<string, BreachMetadata>> {
+  const cached = metadataCache.get("catalog");
+  if (cached) return cached;
 
   try {
-    const res = await rateLimitedFetch(`${BASE_URL}/breaches`, {
-      headers: { "User-Agent": "ExposureWatch/2.0" },
-    });
+    const res = await rateLimitedFetch(`${BASE_URL}/breaches`);
     if (res.ok) {
-      const data = await res.json();
-      const breachesList =
-        data["Exposed Breaches"] ||
-        data.ExposedBreaches ||
-        data.exposedBreaches ||
-        data.Breaches ||
-        data.breaches;
-      if (Array.isArray(breachesList)) {
-        const map = new Map<string, any>();
-        for (const b of breachesList) {
-          const id = (
-            b["Breach ID"] ||
-            b.breachID ||
-            b.name ||
-            b.Breach ||
-            ""
-          ).toLowerCase();
-          if (id) {
-            const rawExposed = b["Exposed Data"] ?? b.exposedData;
-            map.set(id, {
-              breachedDate:
-                b["Breached Date"] ||
-                b.breachedDate ||
-                b.addedDate ||
-                b.xposed_date ||
-                undefined,
-              exposedData: Array.isArray(rawExposed)
-                ? rawExposed
-                : typeof rawExposed === "string"
-                  ? rawExposed
-                      .split(/[;,]/)
-                      .map((s: string) => s.trim())
-                      .filter(Boolean)
-                  : [],
-              description:
-                b["Exposure Description"] ||
-                b.exposureDescription ||
-                b.details ||
-                b.description ||
-                undefined,
-              industry: b.Industry || b.industry || undefined,
-              passwordRisk:
-                b["Password Risk"] ||
-                b.password_risk ||
-                b.passwordRisk ||
-                undefined,
-              recordsCount:
-                b["Exposed Records"] ||
-                b.exposedRecords ||
-                b.xposed_records ||
-                b.recordsCount ||
-                undefined,
-            });
-          }
+      const data = (await res.json()) as RawRecord;
+      const entries = extractBreachesArray(data);
+      if (entries.length > 0) {
+        const map = new Map<string, BreachMetadata>();
+        for (const item of entries) {
+          const id = pickString(
+            item,
+            "Breach ID",
+            "breachID",
+            "name",
+            "Breach",
+          );
+          if (!id) continue;
+
+          map.set(id.toLowerCase(), {
+            breachedDate: pickString(
+              item,
+              "Breached Date",
+              "breachedDate",
+              "addedDate",
+              "xposed_date",
+            ),
+            exposedData: splitDataClasses(
+              item["Exposed Data"] ?? item.exposedData,
+            ),
+            description: pickString(
+              item,
+              "Exposure Description",
+              "exposureDescription",
+              "details",
+              "description",
+            ),
+            industry: pickString(item, "Industry", "industry"),
+            passwordRisk: pickString(
+              item,
+              "Password Risk",
+              "passwordRisk",
+              "password_risk",
+            ),
+            recordsCount: pickNumber(
+              item,
+              "Exposed Records",
+              "exposedRecords",
+              "xposed_records",
+              "recordsCount",
+            ),
+          });
         }
-        breachMetadataCache = map;
-        lastCacheFetch = now;
+        metadataCache.set("catalog", map);
         return map;
       }
     }
@@ -272,7 +272,7 @@ async function getBreachMetadata(): Promise<Map<string, any>> {
     console.warn("Failed to load breach metadata from XposedOrNot:", err);
   }
 
-  return breachMetadataCache || new Map();
+  return new Map();
 }
 
 async function getBreachAnalytics(
@@ -281,11 +281,10 @@ async function getBreachAnalytics(
   try {
     const res = await rateLimitedFetch(
       `${BASE_URL}/breach-analytics?email=${encodeURIComponent(email)}`,
-      { headers: { "User-Agent": "ExposureWatch/2.0" } },
     );
     if (res.ok) {
-      const data = await res.json();
-      return data.BreachMetrics || null;
+      const data = (await res.json()) as { BreachMetrics?: BreachMetrics };
+      return data.BreachMetrics ?? null;
     }
   } catch (err) {
     console.warn("Failed to fetch breach analytics:", err);
@@ -293,146 +292,162 @@ async function getBreachAnalytics(
   return null;
 }
 
-export async function checkEmailWithCache(
-  email: string,
-): Promise<EmailExposureResult> {
-  const trimmedEmail = email.trim().toLowerCase();
-  const now = Date.now();
+function parseEmailBreaches(
+  data: RawRecord,
+  metadataMap: Map<string, BreachMetadata>,
+): Breach[] {
+  const breaches: Breach[] = [];
+  const detailed = data.breach_details ?? data.breachDetails;
 
-  const cached = cache.get(trimmedEmail);
-  if (cached && cached.expires > now) {
-    return cached.data;
+  if (Array.isArray(detailed)) {
+    for (const rawEntry of detailed) {
+      if (typeof rawEntry !== "object" || rawEntry === null) continue;
+      const entry = rawEntry as RawRecord;
+      const name = pickString(entry, "name", "breach", "Name", "Breach");
+      if (!name) continue;
+
+      const meta = metadataMap.get(name.toLowerCase());
+      const exposed = splitDataClasses(
+        entry.exposed_data ?? entry.xposed_data ?? entry.exposedData,
+      );
+
+      breaches.push({
+        breachName: name,
+        breachDate:
+          pickString(entry, "breachedDate", "breach_date") ??
+          meta?.breachedDate,
+        dataClasses: exposed.length > 0 ? exposed : (meta?.exposedData ?? []),
+        description: pickString(entry, "details") ?? meta?.description,
+        industry: pickString(entry, "industry") ?? meta?.industry,
+        passwordRisk: pickString(entry, "password_risk") ?? meta?.passwordRisk,
+        recordsCount: pickNumber(entry, "xposed_records") ?? meta?.recordsCount,
+      });
+    }
+    return breaches;
   }
 
-  const breaches: BreachDetail[] = [];
+  const nestedNames = data.breaches ?? data.Breaches;
+  if (Array.isArray(nestedNames)) {
+    for (const group of nestedNames) {
+      if (!Array.isArray(group)) continue;
+      for (const item of group) {
+        if (typeof item !== "string" || !item.trim()) continue;
+        const name = item.trim();
+        const meta = metadataMap.get(name.toLowerCase());
+        breaches.push({
+          breachName: name,
+          breachDate: meta?.breachedDate,
+          dataClasses: meta?.exposedData ?? [],
+          description: meta?.description,
+          industry: meta?.industry,
+          passwordRisk: meta?.passwordRisk,
+          recordsCount: meta?.recordsCount,
+        });
+      }
+    }
+  }
+
+  return breaches;
+}
+
+function parsePastes(pasteData: RawRecord): PasteLeak[] {
+  const rawPastes = pasteData.pastes ?? pasteData.Paste;
+  if (!Array.isArray(rawPastes)) return [];
+
+  return rawPastes
+    .filter(
+      (item): item is RawRecord => typeof item === "object" && item !== null,
+    )
+    .map((p) => ({
+      source: pickString(p, "Source", "source", "site") ?? "Pastebin",
+      date: pickString(p, "Date", "date", "DateTime"),
+      id: pickString(p, "Id", "id", "ID"),
+      title: pickString(p, "Title", "title"),
+    }));
+}
+
+export async function checkEmailWithCache(
+  email: string,
+): Promise<ExposureResult> {
+  const normalized = normalizeEmail(email);
+  const cached = emailCache.get(normalized);
+  if (cached) return cached;
+
+  let breaches: Breach[] = [];
   let pastes: PasteLeak[] = [];
   let analytics: BreachMetrics | null = null;
 
   try {
-    const [metadataMap, upstreamRes, pasteRes, analyticsData] =
-      await Promise.all([
-        getBreachMetadata(),
-        rateLimitedFetch(
-          `${BASE_URL}/check-email/${encodeURIComponent(trimmedEmail)}?details=true`,
-          { headers: { "User-Agent": "ExposureWatch/2.0" } },
-        ),
-        rateLimitedFetch(
-          `${BASE_URL}/paste-account/${encodeURIComponent(trimmedEmail)}`,
-          { headers: { "User-Agent": "ExposureWatch/2.0" } },
-        ),
-        getBreachAnalytics(trimmedEmail),
-      ]);
+    const [metadataMap, emailRes, pasteRes, analyticsData] = await Promise.all([
+      getBreachMetadata(),
+      rateLimitedFetch(
+        `${BASE_URL}/check-email/${encodeURIComponent(normalized)}?details=true`,
+      ),
+      rateLimitedFetch(
+        `${BASE_URL}/paste-account/${encodeURIComponent(normalized)}`,
+      ),
+      getBreachAnalytics(normalized),
+    ]);
 
     analytics = analyticsData;
 
-    if (upstreamRes.ok) {
-      const data = await upstreamRes.json();
+    if (emailRes.ok) {
+      const data = (await emailRes.json()) as RawRecord;
       if (data && !data.Error) {
-        const detailedBreaches = data.breach_details || data.breachDetails;
-        if (Array.isArray(detailedBreaches)) {
-          for (const b of detailedBreaches) {
-            const name = b.name || b.breach || b.Name || b.Breach;
-            if (name) {
-              const meta = metadataMap.get(name.toLowerCase());
-              let dataClasses: string[] = [];
-              const rawData = b.exposed_data || b.xposed_data || b.exposedData;
-              if (Array.isArray(rawData)) {
-                dataClasses = rawData.filter(
-                  (i: any) => typeof i === "string" && i.trim().length > 0,
-                );
-              } else if (typeof rawData === "string") {
-                dataClasses = rawData
-                  .split(/[;,]/)
-                  .map((s: string) => s.trim())
-                  .filter(Boolean);
-              }
-              if (dataClasses.length === 0 && meta?.exposedData) {
-                dataClasses = meta.exposedData;
-              }
-
-              breaches.push({
-                breachName: name,
-                breachDate:
-                  b.breachedDate || b.breach_date || meta?.breachedDate,
-                dataClasses,
-                description: b.details || meta?.description,
-                industry: b.industry || meta?.industry,
-                passwordRisk: b.password_risk || meta?.passwordRisk,
-                recordsCount: b.xposed_records || meta?.recordsCount,
-              });
-            }
-          }
-        } else {
-          const names = data.breaches || data.Breaches;
-          if (Array.isArray(names)) {
-            for (const group of names) {
-              if (Array.isArray(group)) {
-                for (const item of group) {
-                  if (typeof item === "string" && item.trim().length > 0) {
-                    const trimmed = item.trim();
-                    const meta = metadataMap.get(trimmed.toLowerCase());
-                    breaches.push({
-                      breachName: trimmed,
-                      breachDate: meta?.breachedDate,
-                      dataClasses: meta?.exposedData || [],
-                      description: meta?.description,
-                      industry: meta?.industry,
-                      passwordRisk: meta?.passwordRisk,
-                      recordsCount: meta?.recordsCount,
-                    });
-                  }
-                }
-              }
-            }
-          }
-        }
+        breaches = parseEmailBreaches(data, metadataMap);
       }
     }
 
     if (pasteRes.ok) {
-      const pasteData = await pasteRes.json();
+      const pasteData = (await pasteRes.json()) as RawRecord;
       if (pasteData && !pasteData.Error) {
-        const rawPastes = pasteData.pastes || pasteData.Paste || [];
-        if (Array.isArray(rawPastes)) {
-          pastes = rawPastes.map((p: any) => ({
-            source: p.Source || p.source || p.site || "Pastebin",
-            date: p.Date || p.date || p.DateTime || undefined,
-            id: p.Id || p.id || p.ID || undefined,
-            title: p.Title || p.title || undefined,
-          }));
-        }
+        pastes = parsePastes(pasteData);
       }
     }
   } catch (err) {
     console.warn("Failed to reach XposedOrNot API:", err);
   }
 
-  breaches.sort((a, b) => {
-    if (a.breachDate && b.breachDate) {
-      return (
-        new Date(b.breachDate).getTime() - new Date(a.breachDate).getTime()
-      );
-    }
-    if (a.breachDate) return -1;
-    if (b.breachDate) return 1;
-    return a.breachName.localeCompare(b.breachName);
-  });
+  const sortedBreaches = sortBreachesNewestFirst(breaches);
+  const { score, level } = calculateExposureScore(
+    sortedBreaches.length,
+    pastes.length,
+  );
 
-  const score = Math.min(100, breaches.length * 20 + pastes.length * 5);
-  let level: "Low" | "Medium" | "High" | "Critical" = "Low";
-  if (score > 75) level = "Critical";
-  else if (score > 50) level = "High";
-  else if (score > 20) level = "Medium";
-
-  const result: EmailExposureResult = {
-    email: trimmedEmail,
+  const result: ExposureResult = {
+    email: normalized,
     score,
     level,
-    breaches,
+    breaches: sortedBreaches,
     pastes,
     analytics,
   };
 
-  cache.set(trimmedEmail, { data: result, expires: now + CACHE_TTL_MS });
+  emailCache.set(normalized, result);
   return result;
+}
+
+export async function checkUpstreamHealth(): Promise<{
+  ok: boolean;
+  latencyMs: number | null;
+  statusCode: number | null;
+}> {
+  const start = performance.now();
+  try {
+    const res = await fetch(`${BASE_URL}/breaches`, {
+      method: "GET",
+      headers: { "User-Agent": USER_AGENT },
+    });
+    return {
+      ok: res.ok,
+      latencyMs: Math.round(performance.now() - start),
+      statusCode: res.status,
+    };
+  } catch {
+    return {
+      ok: false,
+      latencyMs: null,
+      statusCode: null,
+    };
+  }
 }

@@ -1,52 +1,75 @@
-import type { ExposureResult, Breach } from "$lib/types/exposure";
+import type {
+  DomainLookupResult,
+  ExposureResult,
+  SystemStatusReport,
+} from "$lib/types/exposure";
 
-export async function checkExposure(email: string): Promise<ExposureResult> {
+function resolveEndpointUrl(): string {
   const envBase = (import.meta.env.PUBLIC_API_BASE_URL as string) || "";
   const envPath =
     (import.meta.env.PUBLIC_EXPOSURE_CHECK_PATH as string) || "/exposure/check";
 
   const baseUrl = envBase.replace(/\/$/, "");
   const path = envPath.startsWith("/") ? envPath : `/${envPath}`;
+  return `${baseUrl}${path}`;
+}
 
-  const response = await fetch(`${baseUrl}${path}`, {
+async function postExposure<T>(payload: Record<string, string>): Promise<T> {
+  const response = await fetch(resolveEndpointUrl(), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, action: "email" }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
-    let message = `Exposure API returned ${response.status}`;
+    let message = `Request failed (${response.status})`;
     try {
       const problem = (await response.json()) as {
         detail?: string;
         title?: string;
       };
       message = problem.detail || problem.title || message;
-    } catch {}
+    } catch {
+      // Preserve HTTP status fallback if body is non-JSON
+    }
     throw new Error(message);
   }
 
-  return (await response.json()) as ExposureResult;
+  return (await response.json()) as T;
 }
 
-export async function checkDomain(
-  domain: string,
-): Promise<{ domain: string; isExposed: boolean; breaches: Breach[] }> {
-  const envBase = (import.meta.env.PUBLIC_API_BASE_URL as string) || "";
-  const envPath =
-    (import.meta.env.PUBLIC_EXPOSURE_CHECK_PATH as string) || "/exposure/check";
-  const baseUrl = envBase.replace(/\/$/, "");
-  const path = envPath.startsWith("/") ? envPath : `/${envPath}`;
+export function checkExposure(email: string): Promise<ExposureResult> {
+  return postExposure<ExposureResult>({ email, action: "email" });
+}
 
-  const response = await fetch(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ domain, action: "domain" }),
-  });
+export function checkDomain(domain: string): Promise<DomainLookupResult> {
+  return postExposure<DomainLookupResult>({ domain, action: "domain" });
+}
 
-  if (!response.ok) {
-    throw new Error(`Domain check failed (${response.status})`);
+export async function checkSystemStatus(): Promise<{
+  healthOk: boolean;
+  healthLatencyMs: number | null;
+  report: SystemStatusReport | null;
+}> {
+  const healthStart = performance.now();
+  let healthOk = false;
+  let healthLatencyMs: number | null = null;
+
+  try {
+    const healthRes = await fetch("/health");
+    healthOk = healthRes.ok;
+    healthLatencyMs = Math.round(performance.now() - healthStart);
+  } catch {
+    healthOk = false;
   }
 
-  return await response.json();
+  try {
+    const statusRes = await fetch("/api/status");
+    const report = statusRes.ok
+      ? ((await statusRes.json()) as SystemStatusReport)
+      : null;
+    return { healthOk, healthLatencyMs, report };
+  } catch {
+    return { healthOk, healthLatencyMs, report: null };
+  }
 }

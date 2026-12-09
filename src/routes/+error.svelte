@@ -1,85 +1,25 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import SiteHeader from "$lib/components/SiteHeader.svelte";
 </script>
 
 <svelte:head>
   <title>{page.status} — ExposureWatch</title>
 </svelte:head>
 
-<div class="error-shell">
-  <SiteHeader />
-
-  <main>
-    <section class="error-card" role="alert">
-      <span class="status-code">HTTP {page.status}</span>
-      <h1>{page.status === 404 ? "Page not found" : "Something went wrong"}</h1>
-      <p>{page.error?.message || "The requested resource could not be loaded."}</p>
-      <div class="actions">
-        <a class="primary-btn" href="/">Back to Email Checker</a>
-        <a class="secondary-btn" href="/docs">Browse Documentation</a>
-      </div>
-    </section>
-  </main>
-</div>
+<main class="container error-main">
+  <section class="error-card" role="alert">
+    <span class="status-code">HTTP {page.status}</span>
+    <h1>{page.status === 404 ? "Page not found" : "Something went wrong"}</h1>
+    <p>{page.error?.message || "The requested resource could not be loaded."}</p>
+    <div class="actions">
+      <a class="primary-btn" href="/">Back to Email Scanner</a>
+      <a class="secondary-btn" href="/docs">Browse Documentation</a>
+    </div>
+  </section>
+</main>
 
 <style>
-  :global(*) {
-    box-sizing: border-box;
-  }
-
-  :global(:root) {
-    color-scheme: light dark;
-    --bg: #f2f2f0;
-    --surface: #ffffff;
-    --text-primary: #2b2b2b;
-    --text-secondary: #5a5a5a;
-    --border: #d7d7d5;
-    --accent: #006b73;
-    --accent-hover: #00848d;
-    --accent-soft: #e0f4f5;
-    --accent-contrast: #ffffff;
-    --status-error: #c94f4f;
-    --status-error-bg: #faeded;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(:root) {
-      --bg: #121417;
-      --surface: #1a1d21;
-      --text-primary: #e8eaed;
-      --text-secondary: #9fa6b2;
-      --border: #2d3239;
-      --accent: #00a3a6;
-      --accent-hover: #21c1c4;
-      --accent-soft: rgba(0, 163, 166, 0.15);
-      --accent-contrast: #0e1217;
-      --status-error: #f87171;
-      --status-error-bg: rgba(248, 113, 113, 0.16);
-    }
-  }
-
-  :global(body) {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .error-shell {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg);
-  }
-
-  main {
-    width: min(1280px, calc(100% - clamp(1.5rem, 5vw, 4rem)));
-    margin-inline: auto;
-  }
-
-  main {
+  .error-main {
     flex: 1;
     display: grid;
     place-items: center;
@@ -98,7 +38,7 @@
 
   .status-code {
     width: fit-content;
-    font: 700 0.72rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 700 0.72rem var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--status-error);
     background: var(--status-error-bg);
@@ -139,7 +79,10 @@
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
   }
 
   .primary-btn {
@@ -167,6 +110,7 @@
     .actions {
       flex-direction: column;
     }
+
     .primary-btn,
     .secondary-btn {
       width: 100%;
