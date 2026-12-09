@@ -27,6 +27,7 @@
     "vite": "latest"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "marked": "^18.0.14"
   }
 }
