@@ -14,24 +14,36 @@ Vite serves the full-stack SvelteKit app (UI, `/docs`, `/exposure/check`, `/heal
 
 ### Available Scripts (`package.json`)
 
-| Script            | Command                               | Purpose                                                       |
-| ----------------- | ------------------------------------- | ------------------------------------------------------------- |
-| `npm run dev`     | `vite dev --host 0.0.0.0 --port 3000` | Start local development server on port `3000`.                |
-| `npm run build`   | `vite build`                          | Build production client assets and Node server into `build/`. |
-| `npm start`       | `node build`                          | Run the compiled `@sveltejs/adapter-node` server.             |
-| `npm run preview` | `vite preview`                        | Preview built output via Vite.                                |
-| `npm run lint`    | `prettier --check .`                  | Check formatting across the repository.                       |
-| `npm run format`  | `prettier --write .`                  | Format repository files with Prettier.                        |
+| Script                 | Command                               | Purpose                                                       |
+| ---------------------- | ------------------------------------- | ------------------------------------------------------------- |
+| `npm run dev`          | `vite dev --host 0.0.0.0 --port 3000` | Start local development server on port `3000`.                |
+| `npm run build`        | `vite build`                          | Build production client assets and Node server into `build/`. |
+| `npm run build:vercel` | `VERCEL=1 vite build`                 | Build `.vercel/output` using `@sveltejs/adapter-vercel`.      |
+| `npm start`            | `node build`                          | Run the compiled `@sveltejs/adapter-node` server.             |
+| `npm run preview`      | `vite preview`                        | Preview built output via Vite.                                |
+| `npm run lint`         | `prettier --check .`                  | Check formatting across the repository.                       |
+| `npm run format`       | `prettier --write .`                  | Format repository files with Prettier.                        |
 
 ## Environment Configuration
 
-| Variable                     | Scope                 | Default           | Purpose                                                         |
-| ---------------------------- | --------------------- | ----------------- | --------------------------------------------------------------- |
-| `PORT`                       | Server (`node build`) | `3000`            | Listen port for the production Node server (`Dockerfile`).      |
-| `PUBLIC_API_BASE_URL`        | Client                | `""` (empty)      | Optional external API origin; defaults to same-origin requests. |
-| `PUBLIC_EXPOSURE_CHECK_PATH` | Client                | `/exposure/check` | Exposure lookup endpoint path.                                  |
+| Variable                     | Scope                    | Default           | Purpose                                                                 |
+| ---------------------------- | ------------------------ | ----------------- | ----------------------------------------------------------------------- |
+| `PORT`                       | Server (`node build`)    | `3000`            | Listen port for the production Node server (`Dockerfile`).              |
+| `VERCEL`                     | Build (`vite.config.ts`) | unset             | When set (automatically on Vercel), selects `@sveltejs/adapter-vercel`. |
+| `PUBLIC_API_BASE_URL`        | Client                   | `""` (empty)      | Optional external API origin; defaults to same-origin requests.         |
+| `PUBLIC_EXPOSURE_CHECK_PATH` | Client                   | `/exposure/check` | Exposure lookup endpoint path.                                          |
 
-## Container & Render Deployment
+## Hosting & Deployment
+
+### Vercel
+
+[`vercel.json`](../vercel.json) configures the `sveltekit` framework preset, and [`vite.config.ts`](../vite.config.ts) automatically builds with `@sveltejs/adapter-vercel` whenever `VERCEL` is set:
+
+- Import the repository in Vercel or run `npx vercel --prod`.
+- Test the Vercel build output locally with `npm run build:vercel`.
+- Note that in serverless deployments, the 1-hour `/v1/breaches` metadata cache is scoped per warm function instance.
+
+### Container & Render
 
 [`Dockerfile`](../Dockerfile) runs a two-stage `node:22-slim` build:
 

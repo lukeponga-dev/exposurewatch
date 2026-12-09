@@ -83,7 +83,19 @@ PUBLIC_EXPOSURE_CHECK_PATH=/exposure/check
 
 ## Build & Deployment
 
-Build the production Node server and run it locally:
+### Vercel (Serverless)
+
+[`vite.config.ts`](vite.config.ts) automatically selects `@sveltejs/adapter-vercel` whenever `VERCEL` is set, and [`vercel.json`](vercel.json) configures the SvelteKit framework preset:
+
+```bash
+npx vercel --prod
+```
+
+You can also verify the Vercel build output locally with `npm run build:vercel`.
+
+### Node / Docker
+
+Build the production Node server (`@sveltejs/adapter-node`) and run it locally:
 
 ```bash
 npm run build

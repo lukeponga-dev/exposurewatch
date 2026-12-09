@@ -1,6 +1,7 @@
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
-import adapter from "@sveltejs/adapter-node";
+import nodeAdapter from "@sveltejs/adapter-node";
+import vercelAdapter from "@sveltejs/adapter-vercel";
 
 export default defineConfig(({ command }) => ({
   logLevel: command === "build" ? "warn" : "info",
@@ -26,7 +27,7 @@ export default defineConfig(({ command }) => ({
       },
     },
     sveltekit({
-      adapter: adapter(),
+      adapter: process.env.VERCEL ? vercelAdapter() : nodeAdapter(),
     }),
   ],
   server: {
